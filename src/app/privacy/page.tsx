@@ -7,6 +7,6 @@ export default function Privacy() {
     <h2>If you write a letter</h2><p>You don’t need an account. We keep what you put in the letter: your words, the name you sign with, drawings, photos and voice note. To stop spam we may also keep a scrambled code made from your network address, never the address itself.</p>
     <h2>Who can see it</h2><p>People with a mailbox’s link see its name, its colour, a few envelope designs, and how many letters are waiting unless the owner hides that. They never see who wrote.</p><p>The owner sees the outside of each envelope, including who it’s from. The letter inside stays locked until midnight. After that, only the owner can open it here.</p>
     <h2>Where it lives</h2><p>The site runs on Vercel and everything is stored with Supabase, in Singapore. Both handle it only to run Midnight Mail.</p>
-    <h2>In your browser</h2><p>A cookie keeps mailbox owners signed in. Your sound setting and an unfinished letter or mailbox are remembered on your own phone.</p>
+    <h2>In your browser</h2><p>A cookie keeps mailbox owners signed in. The front page loads Google’s sign-in button, so Google can see that the page was opened. Your sound setting and an unfinished letter or mailbox are remembered on your own phone.</p>
     <h2>Deleting it</h2><p>Open your mailbox, press “more”, then “Delete my mailbox”. That removes your account with us, the mailbox, and every letter in it, straight away.</p></div></Scrap><Link className="btn" href="/">Go to the front page</Link></div></main>;
 }

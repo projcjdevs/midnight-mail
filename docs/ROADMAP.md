@@ -13,7 +13,10 @@ Rule for every milestone: it's done when it was tried on a real phone at the liv
 - **Done when:** the current app opens at our real address
 
 ## 1. A real mailbox (Sat 26)
-Code is live and tested against the real database. The boxes stay open until Google sign-in is set up and it works on a phone.
+Google sign-in works on the live site. The boxes stay open until a mailbox made there opens on a phone.
+- [x] Welcome page that explains the site, with sign-in on it, in English
+- [x] Security review of server, database and browser code (Dec 25)
+- [ ] Second migration, `20261225120000_tighter_lock.sql`, run on the real database, and the lock tests pass there
 - [ ] Google sign-in on "Put it up"; name and colour typed before signing in are kept
 - [ ] Mailbox saved, `/mailbox` loads it on any device, sign out
 - [ ] `/to/[slug]`, share sheet, copy link, QR you can save as an image
@@ -21,6 +24,7 @@ Code is live and tested against the real database. The boxes stay open until Goo
 - **Done when:** you make a mailbox on your laptop, and it opens on your phone from the QR
 
 ## 2. Real letters (Sun 27)
+- [ ] From the security review: the send route rebuilds the envelope and letter from known fields only; strips broken characters; never takes a photo or voice address from the writer; never logs a database error's details; salted rate limits on letters and uploads; a cap on unsent uploads
 - [ ] Writing page tied to a mailbox; photos and voice upload straight to storage
 - [ ] Safe retries, kept drafts, clear message when something fails
 - [ ] Owner's pile shows real envelopes; visitors never see names
@@ -28,6 +32,7 @@ Code is live and tested against the real database. The boxes stay open until Goo
 - **Done when:** three friends send letters with a photo and a voice note, one of them from inside Messenger
 
 ## 3. Midnight (Mon 28)
+- [ ] Opening a letter is a POST from our own page and checks the session is still signed in (`owner(true)`)
 - [ ] Reading goes through `read_letter()`; opened status follows you to another device
 - [ ] Countdown on server time, show from envelopes already loaded, resume and "keep for later" saved
 - [ ] Fix the 14-letter limit in the show
@@ -36,10 +41,11 @@ Code is live and tested against the real database. The boxes stay open until Goo
 - **Done when:** a full rehearsal works on two phones, one with the internet cut at 10 seconds to go. Then **share with friends**
 
 ## 4. Safe for strangers (Tue 29)
-- [ ] In-app browser screen (Messenger, Instagram, Facebook, TikTok)
+- [ ] In-app browser screen (Messenger, Instagram, Facebook, TikTok). A first version sits where the Google button would be; not yet tried in the real apps
+- [ ] In Supabase: turn off email sign-in
 - [ ] Rate limits, hide, report, stop accepting, delete my mailbox
 - [ ] Daily job, storage warning, error pages in our own voice
-- [ ] Remove the preview menu and sample letters from the real mailbox
+- [x] Remove the preview menu and sample letters from the real mailbox
 - **Done when:** the checks in PLAN.md under "Abuse" and "Links opened inside" pass. Then **open to everyone**
 
 ## 5. Polish and freeze (Wed 30)

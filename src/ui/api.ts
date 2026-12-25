@@ -7,7 +7,7 @@ export async function call<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path:
     return r.ok && data ? { ok: true, data: data as T } : { ok: false, error: (data as { error?: string } | null)?.error ?? 'server' };
   } catch { return { ok: false, error: 'offline' }; }
 }
-export const sorry = (e: string) => (e === 'offline' ? 'No connection. Check your signal and try again.' : e === 'not_set_up' ? 'Mailboxes aren’t switched on yet. Try again soon.' : e === 'sign_in' ? 'Google signed you in, but we couldn’t. Try once more.' : 'Something broke on our side. Try again in a minute.');
+export const sorry = (e: string) => (e === 'offline' ? 'No connection. Check your signal and try again.' : e === 'not_set_up' ? 'Mailboxes aren’t switched on yet. Try again soon.' : e === 'busy' ? 'A lot of people are here right now. Try again in a minute.' : e === 'sign_in' ? 'Google signed you in, but we couldn’t. Try once more.' : 'Something broke on our side. Try again in a minute.');
 /** This phone's place on the map, for working out its midnight. */
 export const timezone = () => { const z = Intl.DateTimeFormat().resolvedOptions().timeZone; return z && !z.startsWith('Etc/') && z !== 'GMT' ? z : 'UTC'; };
 export const city = (z = timezone()) => (z === 'UTC' ? 'UTC time' : z.split('/').pop()!.replace(/_/g, ' '));

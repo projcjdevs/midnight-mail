@@ -1,5 +1,5 @@
 import 'server-only';
-import { NotSetUp } from './db';
+import { Busy, NotSetUp } from './db';
 export const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 export const fail = (error: string, status: number) => json({ error }, status);
 /** Our pages only: another site can't make someone's browser change their mailbox. */
@@ -7,7 +7,7 @@ const sameSite = (r: Request) => { const o = r.headers.get('origin'); if (!o) re
 /** Wraps a route: checks where a change came from, and turns crashes into a plain error. Logs the error's name and code only, never what someone wrote. */
 export const route = <A extends unknown[]>(fn: (r: Request, ...a: A) => Promise<Response>) => async (r: Request, ...a: A) => {
   try { return r.method !== 'GET' && !sameSite(r) ? fail('wrong_site', 403) : await fn(r, ...a); } catch (e) {
-    const x = e as { name?: string; code?: string }; console.error('api', r.method, new URL(r.url).pathname, x?.name ?? 'Error', x?.code ?? '', e instanceof NotSetUp ? e.message : '');
+    if (e instanceof Busy) return fail('busy', 503); const x = e as { name?: string; code?: string }; console.error('api', r.method, new URL(r.url).pathname, x?.name ?? 'Error', x?.code ?? '', e instanceof NotSetUp ? e.message : '');
     return e instanceof NotSetUp ? fail('not_set_up', 503) : fail('server', 500);
   }
 };

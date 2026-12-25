@@ -59,3 +59,14 @@ h1,h2,p,figure,ul,fieldset{margin:0;padding:0;border:0;font-weight:inherit}ul{li
 .invite{width:min(100%,calc(54dvh*.8));aspect-ratio:4/5;margin:6px auto 0;display:grid;place-items:center;background:var(--paper);color:var(--ink);rotate:-1deg;box-shadow:0 14px 34px #0009}.invite img{width:100%}.share .url{text-align:center;font-weight:600;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}.share .strip{text-decoration:none}
 .plain{display:grid;gap:12px}.plain h2{font-size:20px;font-weight:700;margin-top:8px}.plain p{font:400 17px/1.45 var(--sans);margin:0}
 .preview div button:first-child{border-top:0}
+/* the welcome page: the roof stays put, the notes scroll over it */
+ol,dl,dd{margin:0;padding:0}ol{list-style:none}h3{margin:0}
+.welcome{position:absolute;inset:0;z-index:2;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.hero{position:relative;height:100%;min-height:590px}
+.enter .scrap-in{padding:22px 20px 18px}.enter h2{font-size:24px;line-height:1.05;font-weight:700;letter-spacing:-.025em}.enter p{margin-top:5px;font:400 17px/1.3 Kalam,cursive}
+.how{display:grid;gap:30px;max-width:440px;margin:auto;padding:26px 18px calc(var(--bot) + 14px);scroll-margin-top:0}.how>h2{font-size:32px;line-height:1.05;font-weight:700;letter-spacing:-.025em;color:var(--paper);text-shadow:0 1px 3px #05070c,0 0 18px #05070c}
+.how ol{display:grid;gap:38px}.how li{width:min(318px,93%)}.how li:nth-child(even){justify-self:end}.how .scrap-in{padding:24px 20px 20px}.how h3{font-size:23px;line-height:1.08;font-weight:700;letter-spacing:-.02em}.how li p{margin-top:6px;font:400 17.5px/1.34 Kalam,cursive;text-wrap:pretty}
+.dabs{display:flex;gap:9px;margin-top:14px}.dabs i{width:30px;height:30px;border-radius:50% 48% 52% 49%/49% 52% 48% 51%;box-shadow:inset 0 2px 4px #ffffff4d,inset 0 -3px 5px #0000003d}
+.fan{position:relative;height:128px;margin:14px 0 10px}.fan img{position:absolute;left:50%;top:10px;width:158px;aspect-ratio:1024/696;translate:calc(-50% + var(--i)*56px) calc(var(--i)*var(--i)*7px);rotate:calc(var(--i)*8deg);filter:drop-shadow(0 1px 1px #0005) drop-shadow(1px 5px 6px #0004)}
+.asks h2{font-size:26px;line-height:1.05;font-weight:700;letter-spacing:-.025em}.asks dt{margin-top:15px;font-weight:700;font-size:17px;line-height:1.25}.asks dd{margin-top:2px;font-size:16.5px;line-height:1.42;text-wrap:pretty}.how .strip{text-decoration:none}
+@media(max-height:700px){.enter .scrap-in{padding:19px 17px 13px}.enter h2{font-size:21px}.enter p{font-size:16px;line-height:1.22}}
+@media(min-width:900px){.how{margin:0;max-width:none;width:436px;padding-left:56px;padding-right:0;padding-bottom:56px}}

@@ -7,3 +7,4 @@ preview/dist
 !.env.example
 supabase/.temp
 .vercel
+AGENTS.md

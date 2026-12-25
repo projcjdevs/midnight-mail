@@ -8,7 +8,7 @@ Goal: strangers can put up a mailbox, share it, get letters, and open them at mi
        \____ photos and voice go straight to Supabase storage with a one-time upload link
 
 - **The browser never touches the database.** It only calls our own `/api` routes, which use the secret key on the server.
-- **The midnight lock is in the database.** Letter text can only come out of `read_letter()`, which checks the database's own clock. Even our server can't read a letter early. Already written and tested: `supabase/migrations` and `supabase/tests/lock_test.sql`.
+- **The midnight lock is in the database.** Letter text can only come out of `read_letter()`, which checks the database's own clock. Even our server can't read a letter's words early. (Photos and voice notes are private files that only our server can link to, and it only does so for an opened letter. Whoever owns the Supabase project can still see everything in its dashboard.) Already written and tested: `supabase/migrations` and `supabase/tests/lock_test.sql`.
 - **Nothing has to run at 12:00.** There is no midnight job that could be late. The time simply passes.
 
 ## Decisions
@@ -19,18 +19,19 @@ Goal: strangers can put up a mailbox, share it, get letters, and open them at mi
 | Who signs in | Mailbox owners only | Writers just write. |
 | What visitors see | Envelope designs and the count. **Never the sender names.** | Who wrote to you is private. If the count is hidden, they get at most 3 envelopes and no number. |
 | What the owner sees early | The outside of each envelope, "from" included | That's what a mailbox is. |
-| Timezone | Taken from the owner's phone, shown when they make the mailbox, then locked | Otherwise you could "move" to an earlier midnight. |
+| Timezone | Taken from the owner's phone, shown when they make the mailbox, then locked. Refused if it reaches midnight over 2 hours before the place the connection comes from | Otherwise you could "move" to an earlier midnight. |
+| Link preview picture | One ready-made picture for every link; the title still says whose mailbox it is | Drawing one per link let anyone use up the free plan with made-up links |
 | Letters after midnight | Still accepted; they arrive openable, sealed, in the album | People will be late. |
 | One mailbox per person per year | Yes | It becomes a yearly thing. |
 
 ## Pages and links
 | Page | Who | What |
 |---|---|---|
-| `/` | anyone | Put up a mailbox; Google sign-in happens on "Put it up", not before |
+| `/` | anyone | Welcome page: what this is, how it works, and one Google button. Signing in opens your mailbox, or lets you name and paint a new one |
 | `/mailbox` | owner | Countdown, show, bundle, album |
 | `/to/[slug]` | visitor | The mailbox and its pile, then "Write Ana a letter" |
 | `/to/[slug]/write` | writer | The six writing steps |
-| `/peek` | anyone | The sample mailbox, clearly marked as samples |
+| `/peek` | anyone | The example mailbox, clearly marked as made up, with "Skip to midnight". Letters written from here are practice and are never sent |
 | `/privacy` | anyone | What we keep, how to delete it. Google asks for this |
 
 Slug: the name plus 5 random characters, like `ana-7k2fq`, with no look-alike letters.

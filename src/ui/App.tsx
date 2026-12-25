@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'; import { useRouter } from 'next/navigation'; import { useStore } from '../lib/store'; import type { OwnerMailbox, PublicMailbox } from '../lib/mailbox'; import { call } from './api'; import { Go, useAtmosphere, useGo, type Route } from './hooks'; import { Home } from './Home'; import { Mailbox } from './Mailbox'; import { Write } from './Write'; import { Door } from './SignIn';
 /** Your own mailbox: from the server every time it's opened, never from this browser's storage. */
 function Mine() {
-  const go = useGo(), kind = useStore((s) => s.kind), [error, setError] = useState(''), fetchIt = useCallback(async () => { setError(''); const r = await call<OwnerMailbox>('GET', '/api/mailbox'), s = useStore.getState(); if (r.ok) return s.own(r.data); if (r.error === 'signed_out' || r.error === 'no_mailbox') s.set({ mine: false }); if (r.error === 'no_mailbox') return go('home'); setError(r.error); }, []); // eslint-disable-line
+  const go = useGo(), kind = useStore((s) => s.kind), [error, setError] = useState(''), fetchIt = useCallback(async () => { setError(''); const r = await call<OwnerMailbox>('GET', '/api/mailbox'), s = useStore.getState(); if (r.ok) return s.own(r.data); if (r.error === 'signed_out' || r.error === 'no_mailbox') s.set({ mine: false }); if (r.error === 'no_mailbox') { s.set({ fresh: true }); return go('home'); } setError(r.error); }, []); // eslint-disable-line
   useEffect(() => { if (useStore.getState().kind !== 'owner') void fetchIt(); }, [fetchIt]); return kind === 'owner' ? <Mailbox /> : error ? <Door error={error} onRetry={() => void fetchIt()} /> : null;
 }
 export function Screens({ route, to }: { route: Route; to?: PublicMailbox }) {

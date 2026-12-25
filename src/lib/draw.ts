@@ -12,7 +12,7 @@ export const inkOn = (hex: string) => (luminance(hex) > 0.22 ? INK : '#FFFFFF');
 let fontsReady: Promise<unknown> | null = null;
 export function loadFonts() { return (fontsReady ??= Promise.all([...Object.values(HANDS).map((h) => document.fonts.load(`400 40px ${h.family}`)), document.fonts.load('700 40px "Familjen Grotesk Variable"')]).catch(() => {})); }
 const photos = new Map<string, Promise<HTMLImageElement | null>>();
-export function loadImage(src?: string): Promise<HTMLImageElement | null> { const u = photoUrl(src); if (!u) return Promise.resolve(null); let p = photos.get(u); if (!p) { p = new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; }); photos.set(u, p); } return p; }
+export function loadImage(src?: string): Promise<HTMLImageElement | null> { const u = photoUrl(src); if (!u) return Promise.resolve(null); let p = photos.get(u); if (!p) { p = new Promise((ok) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; }); photos.set(u, p); } return p; }
 
 /* ---------- surfaces ---------- */
 let tile: HTMLCanvasElement | null = null;

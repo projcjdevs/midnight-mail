@@ -4,6 +4,8 @@ import { cache } from 'react';
 import type { OwnerMailbox, PublicMailbox } from '../mailbox';
 import { YEAR } from '../mailbox';
 export class NotSetUp extends Error { constructor(what: string) { super(`${what} is missing. See docs/SETUP.md.`); } }
+/** Supabase asked us to slow down, or didn't answer. The person should try again; nothing is lost. */
+export class Busy extends Error {}
 export const env = (k: string) => { const v = process.env[k]?.trim(); if (!v) throw new NotSetUp(k); return v; };
 let client: SupabaseClient | undefined;
 /** The secret-key client. Server only: it can call the functions in supabase/migrations, but not read letters.body. */
@@ -12,7 +14,7 @@ export const SLUG = /^[a-z0-9][a-z0-9-]{3,39}$/;
 /** Looked up once per request, even when the page, its title and its preview picture all ask. */
 export const publicMailbox = cache(async (slug: string): Promise<PublicMailbox | null> => {
   if (!SLUG.test(slug)) return null;
-  const { data, error } = await db().rpc('public_mailbox', { p_slug: slug }); if (error) throw error; return data as PublicMailbox | null;
+  const { data, error } = await db().rpc('public_mailbox', { p_slug: slug }); if (error) throw error; if (!data) return null; const { id: _, ...seen } = data as PublicMailbox & { id: string }; return seen; // our own number for it is nobody's business
 });
 export async function mailboxId(owner: string): Promise<string | null> {
   const { data, error } = await db().from('mailboxes').select('id').eq('owner_id', owner).eq('year', YEAR).eq('is_test', false).maybeSingle(); if (error) throw error; return data?.id ?? null;

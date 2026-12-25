@@ -3,7 +3,7 @@
 begin;
 insert into auth.users (id) values ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');
 do $$
-declare a uuid := '00000000-0000-4000-8000-00000000000a'; b uuid := '00000000-0000-4000-8000-00000000000b'; k uuid := gen_random_uuid(); mb uuid; tb uuid; pic uuid; l1 uuid; l2 uuid; r jsonb; ok boolean;
+declare a uuid := '00000000-0000-4000-8000-00000000000a'; b uuid := '00000000-0000-4000-8000-00000000000b'; k uuid := gen_random_uuid(); mb uuid; tb uuid; pic uuid; l1 uuid; l2 uuid; r jsonb; ok boolean; fb uuid; lf uuid; q text; det text;
   cover jsonb := '{"from":"your SHS friend","hand":"kalam","ink":"#2438A6","shell":"peony","style":{"color":"#2F9C8C","pattern":"banig","stamp":"2026","stampColor":"#C8321F"}}'; body jsonb := '{"message":"secret words","slides":[]}';
 begin
   insert into public.mailboxes (owner_id, slug, name, timezone, opens_at) values (a, 'test-lock-a', 'Ana', 'Asia/Manila', '2000-01-01') returning id into mb;
@@ -26,6 +26,45 @@ begin
   ok := false; begin update public.mailboxes set timezone = 'Pacific/Kiritimati' where id = mb; exception when raise_exception then ok := true; end; assert ok, 'midnight can be moved';
   ok := false; begin perform public.drop_letter('test-lock-a', gen_random_uuid(), cover, jsonb_build_object('message', repeat('x', 701))); exception when check_violation then ok := true; end; assert ok, '701 characters got in';
   assert public.allow('test', 3600, 2) and public.allow('test', 3600, 2) and not public.allow('test', 3600, 2), 'rate limit is off';
+  -- A mailbox for 2099, so the lock is still tested after this New Year.
+  reset role;
+  insert into public.mailboxes (owner_id, slug, name, timezone, year) values (b, 'test-lock-far', 'Bea', 'Asia/Manila', 2099) returning id into fb;
+  set local role service_role;
+  r := public.drop_letter('test-lock-far', k, cover, body, '{}', b); lf := (r ->> 'id')::uuid;
+  r := public.read_letter(b, lf); assert r ->> 'status' = 'locked' and r::text not like '%secret%', 'LEAK before midnight';
+  r := public.read_letter(b, lf, false); assert r ->> 'status' = 'locked' and r::text not like '%secret%', 'LEAK through a peek';
+  foreach q in array array[
+    'update public.mailboxes set opens_at = ''2000-01-01'' where slug = ''test-lock-far''', 'update public.mailboxes set year = 2027 where slug = ''test-lock-far''',
+    'update public.mailboxes set is_test = true where slug = ''test-lock-far''', 'update public.mailboxes set owner_id = ''00000000-0000-4000-8000-00000000000a'' where slug = ''test-lock-far''',
+    'insert into public.mailboxes (id, owner_id, slug, name, timezone, year) values (gen_random_uuid(), ''00000000-0000-4000-8000-00000000000b'', ''test-lock-far'', ''Bea'', ''Asia/Manila'', 2099) on conflict (slug) do update set id = excluded.id',
+    'insert into public.mailboxes (owner_id, slug, name, timezone, year) values (''00000000-0000-4000-8000-00000000000b'', ''lock-posix'', ''Bea'', ''X-167:59:59'', 2098)',
+    'insert into public.mailboxes (owner_id, slug, name, timezone, opens_at, is_test) values (''00000000-0000-4000-8000-00000000000b'', ''lock-decoy'', ''Bea'', ''UTC'', ''2000-01-01'', true)',
+    'update public.letters set mailbox_id = mailbox_id', 'insert into public.letters (mailbox_id, client_key, cover, body) values (gen_random_uuid(), gen_random_uuid(), ''{}'', ''{}'')',
+    'update public.media set letter_id = null', 'truncate public.mailboxes cascade'] loop
+    ok := false; begin execute q; exception when raise_exception or insufficient_privilege or check_violation then ok := true; end; assert ok, 'allowed: ' || q;
+  end loop;
+  ok := false; begin perform public.drop_letter('test-lock-far', gen_random_uuid(), cover || '{"message":"x"}', body); exception when check_violation then ok := true; end; assert ok, 'letter text can ride on the envelope';
+  ok := false; begin perform public.drop_letter('test-lock-far', gen_random_uuid(), jsonb_set(cover, '{style,from}', '"SHS"'), body); exception when check_violation then ok := true; end; assert ok, 'a name can ride in the design visitors see';
+  begin perform public.drop_letter('test-lock-far', gen_random_uuid(), cover, jsonb_build_object('message', 'secret' || repeat('x', 701))); exception when check_violation then get stacked diagnostics det = pg_exception_detail; end; assert det not like '%secret%', 'an error quotes the letter';
+  det := 'secret'; begin perform public.drop_letter('test-lock-far', null, cover, body); exception when check_violation or not_null_violation then get stacked diagnostics det = pg_exception_detail; end; assert det not like '%secret%', 'an error quotes the letter (no key)';
+  r := public.read_letter(a, (public.drop_letter('test-lock-t', gen_random_uuid(), cover, body || '{"from":"someone else"}') ->> 'id')::uuid); assert r -> 'letter' ->> 'from' = 'your SHS friend', 'the letter can change who the envelope is from';
+  assert public.owner_mailbox(b, fb) -> 'letters' -> 0 ->> 'self' = 'true' and public.owner_mailbox(a, mb) -> 'letters' -> 0 ->> 'self' = 'false', 'self is wrong';
+  update public.mailboxes set show_count = false where id = tb; for i in 1..4 loop perform public.drop_letter('test-lock-t', gen_random_uuid(), cover, body); end loop;
+  r := public.public_mailbox('test-lock-t'); assert r -> 'count' = 'null' and jsonb_array_length(r -> 'pile') = 3, 'a hidden count shows';
+  assert not public.hide_letter(a, lf), 'someone else can hide it'; assert public.hide_letter(b, lf, 'x') and public.hide_letter(b, lf, 'x'), 'could not hide';
+  assert (select count(*) from public.reports where letter_id = lf) = 1, 'reports pile up';
+  assert public.read_letter(b, lf) ->> 'status' = 'missing' and (public.public_mailbox('test-lock-far') ->> 'count')::int = 0 and jsonb_array_length(public.owner_mailbox(b, fb) -> 'letters') = 0, 'a hidden letter shows';
+  update public.mailboxes set accepting = false where id = fb; assert public.drop_letter('test-lock-far', gen_random_uuid(), cover, body) ->> 'status' = 'closed', 'closed mailbox took a letter';
+  -- Spam can't fill a mailbox for good: 300 letters fit, and hiding one makes room.
+  update public.mailboxes set accepting = true where id = fb; for i in 1..300 loop r := public.drop_letter('test-lock-far', gen_random_uuid(), cover, body); end loop; assert r ->> 'status' = 'sent', 'fewer than 300 letters fit';
+  assert public.drop_letter('test-lock-far', gen_random_uuid(), cover, body) ->> 'status' = 'full', 'a mailbox never fills up';
+  assert public.hide_letter(b, (r ->> 'id')::uuid) and public.drop_letter('test-lock-far', gen_random_uuid(), cover, body) ->> 'status' = 'sent', 'hidden junk still fills the mailbox';
+  reset role;
+  assert not exists (select from unnest(array['anon', 'authenticated']) u, pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'm') and has_table_privilege(u, c.oid, 'select, insert, update, delete, truncate')), 'a browser role can touch a table';
+  assert not exists (select from unnest(array['anon', 'authenticated']) u, pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'S' and has_sequence_privilege(u, c.oid, 'usage, select, update')), 'a browser role can touch a sequence';
+  assert not exists (select from unnest(array['anon', 'authenticated']) u, pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege(u, p.oid, 'execute')), 'a browser role can call a function';
+  assert not exists (select from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and not c.relrowsecurity), 'a table has row security off';
+  assert (select not public and file_size_limit = 1500000 from storage.buckets where id = 'letters'), 'the file bucket is open';
   set local role anon;
   ok := false; begin perform public.read_letter(a, l2); exception when insufficient_privilege then ok := true; end; assert ok, 'a browser can call read_letter';
   ok := false; begin perform m.id from public.mailboxes m; exception when insufficient_privilege then ok := true; end; assert ok, 'a browser can list mailboxes';
