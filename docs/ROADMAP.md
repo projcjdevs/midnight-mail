@@ -26,11 +26,11 @@ Real Google sign-in worked on an iPhone and an Android phone on Dec 25.
 - **Done when:** you make a mailbox on your laptop, and it opens on your phone from the QR
 
 ## 2. Real letters (Sun 27)
-Built and tested on this laptop on Dec 25. The boxes stay open until real letters were sent from real phones.
-- [ ] From the security review: the send route rebuilds the envelope and letter from known fields only; strips broken characters; never takes a photo or voice address from the writer; never logs a database error's details; salted rate limits on letters and uploads; a cap on unsent uploads
+Built on Dec 25. The owner sent a real letter to themselves and saw it in the pile. What's still open needs friends' phones. The writing form was then rebuilt in five clearer steps, with a loading picture and faster pages.
+- [x] From the security review: the send route rebuilds the envelope and letter from known fields only; strips broken characters; never takes a photo or voice address from the writer; never logs a database error's details; salted rate limits on letters and uploads; a cap on unsent uploads
 - [ ] Writing page tied to a mailbox; photos and voice upload straight to storage
 - [ ] Safe retries, kept drafts, clear message when something fails
-- [ ] Owner's pile shows real envelopes; visitors never see names
+- [x] Owner's pile shows real envelopes; visitors never see names
 - [ ] "Write to someone else" keeps the sender's details
 - **Done when:** three friends send letters with a photo and a voice note, one of them from inside Messenger
 
