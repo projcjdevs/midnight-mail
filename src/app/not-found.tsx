@@ -1,0 +1,2 @@
+import Link from 'next/link'; import { Scrap } from '@/ui/Paper';
+export default function NotFound() { return <main className="indoors"><div className="write done"><Scrap seed={17} rot={-1.2} tape="#D9574A"><h1>No mailbox here</h1><p>The link may be cut short, or the mailbox was taken down. Ask for the link again.</p></Scrap><Link className="btn" href="/">Go to the front page</Link></div></main>; }

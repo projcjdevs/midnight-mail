@@ -40,7 +40,8 @@ Slug: the name plus 5 random characters, like `ana-7k2fq`, with no look-alike le
 |---|---|
 | `POST /api/mailbox`, `PATCH`, `DELETE` | make, change (name, colour, count, accepting, show state), delete everything |
 | `GET /api/mailbox` | `owner_mailbox()` |
-| `GET /api/to/[slug]` | `public_mailbox()` |
+| `POST /api/session`, `DELETE` | trade Google's token for our own HttpOnly cookie; sign out |
+| the `/to/[slug]` page itself | `public_mailbox()`, on the server, so no extra request |
 | `POST /api/to/[slug]/media` | makes a `media` row and a one-time upload link |
 | `POST /api/to/[slug]/letters` | `drop_letter()` |
 | `GET /api/letters/[id]` | `read_letter()`, then short-lived links for its photo and voice |

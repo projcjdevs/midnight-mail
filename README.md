@@ -7,13 +7,13 @@ Letters that stay sealed until midnight on January 1. Then each one goes off as 
 
 `npm run build` makes the production build. `npm run preview` packs the app into `preview/dist/` (one page plus its sounds).
 
-Pages: `/` puts up a mailbox, `/mailbox` receives, `/write` sends. The **preview** menu on `/mailbox` jumps to 10 seconds before midnight.
+Pages: `/` puts up a mailbox, `/mailbox` is yours, `/to/[slug]` is what visitors see, `/peek` is a sample, `/write` tries out writing. The **preview** menu on `/peek` jumps to 10 seconds before midnight.
 
 ## Works now
-Mailbox setup, live countdown, midnight show, mail collected into a bundle, open now or keep for later, resume after closing mid-show, album (oldest first, sealed/opened), opening a letter in 3D, pop-up scrapbook story, voice recording, photos, doodles, unfinished letters surviving a reload, sounds and music, image and video sharing. Everything is saved in this browser only (localStorage).
+Mailbox setup, live countdown, midnight show, mail collected into a bundle, open now or keep for later, resume after closing mid-show, album (oldest first, sealed/opened), opening a letter in 3D, pop-up scrapbook story, voice recording, photos, doodles, unfinished letters surviving a reload, sounds and music, image and video sharing. Accounts, saved mailboxes, share links and QR cards work once the keys in [docs/SETUP.md](docs/SETUP.md) are filled in.
 
 ## Not connected yet
-The database and its midnight lock are written and tested (`supabase/`), but the app doesn't use them yet, so letters stay in one browser. Next steps: [docs/ROADMAP.md](docs/ROADMAP.md).
+Letters can't be sent to a real mailbox yet (milestone 2), and real letters can't be opened yet (milestone 3). `LETTERS_READY` in `src/lib/store.ts` holds the writing button back until then. Next steps: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 | Read this | For |
 |---|---|
