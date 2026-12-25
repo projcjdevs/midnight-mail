@@ -13,10 +13,11 @@ Rule for every milestone: it's done when it was tried on a real phone at the liv
 - **Done when:** the current app opens at our real address
 
 ## 1. A real mailbox (Sat 26)
-Google sign-in works on the live site. The boxes stay open until a mailbox made there opens on a phone.
+The boxes stay open until someone signs in with a real Google account on a phone and their mailbox opens.
 - [x] Welcome page that explains the site, with sign-in on it, in English
 - [x] Security review of server, database and browser code (Dec 25)
-- [ ] Second migration, `20261225120000_tighter_lock.sql`, run on the real database, and the lock tests pass there
+- [x] Second migration, `20261225120000_tighter_lock.sql`, run on the real database, and the lock tests pass there
+- [x] Sign-in without a popup (it hung on iPhones), sound that ignores the iPhone's silent switch
 - [ ] Google sign-in on "Put it up"; name and colour typed before signing in are kept
 - [ ] Mailbox saved, `/mailbox` loads it on any device, sign out
 - [ ] `/to/[slug]`, share sheet, copy link, QR you can save as an image

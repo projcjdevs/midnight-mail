@@ -4,10 +4,10 @@ import { grainTile, loadFonts } from '../lib/draw'; import type { Night } from '
 export type Route = 'home' | 'mailbox' | 'write' | 'peek' | 'to';
 export const Go = createContext<(r: Route) => void>(() => {}); export const useGo = () => useContext(Go);
 export const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-/** Paper grain for CSS, sound on the first tap, silence when the tab is hidden. Used once, at the top. */
+/** Paper grain for CSS, sound from the first tap, silence when the tab is hidden. Used once, at the top. */
 export function useAtmosphere() {
   const sound = useStore((s) => s.sound); useEffect(() => setSound(sound), [sound]);
-  useEffect(() => { document.documentElement.style.setProperty('--grain', `url(${grainTile().toDataURL('image/webp', 0.8)})`); void loadFonts(); const first = () => { unlock(); for (const e of ['pointerup', 'keydown']) removeEventListener(e, first); }; for (const e of ['pointerup', 'keydown']) addEventListener(e, first); const v = () => pauseAll(document.hidden); document.addEventListener('visibilitychange', v); return () => { for (const e of ['pointerup', 'keydown']) removeEventListener(e, first); document.removeEventListener('visibilitychange', v); }; }, []);
+  useEffect(() => { document.documentElement.style.setProperty('--grain', `url(${grainTile().toDataURL('image/webp', 0.8)})`); void loadFonts(); const taps = ['pointerup', 'touchend', 'click', 'keydown']; for (const e of taps) addEventListener(e, unlock, { passive: true }); const v = () => pauseAll(document.hidden); document.addEventListener('visibilitychange', v); return () => { for (const e of taps) removeEventListener(e, unlock); document.removeEventListener('visibilitychange', v); }; }, []);
 }
 /** Mounts the rooftop. Returns null until it is ready, or 'flat' when this device has no WebGL. `first` replaces the store's name and letters for the very first frame. */
 export function useNight(first?: { name: string; letters: Letter[] }) {

@@ -15,7 +15,7 @@ Goal: strangers can put up a mailbox, share it, get letters, and open them at mi
 | Question | Decision | Why |
 |---|---|---|
 | Where files live | Supabase Storage, private | Replaces the earlier Cloudflare R2 idea. R2 needs a subscription checkout; this is one less account. `media.store` lets new files move to R2 later without touching old ones. |
-| Sign-in | Google's own button plus `signInWithIdToken` with a nonce | The usual redirect shows a `xxxx.supabase.co` address on Google's screen, which looks fishy. |
+| Sign-in | A full-page trip to Google and back to `/api/session/google`, then `signInWithIdToken` with a nonce | Google's popup hangs on iPhones. Supabase's own redirect shows a `xxxx.supabase.co` address on Google's screen, which looks fishy. |
 | Who signs in | Mailbox owners only | Writers just write. |
 | What visitors see | Envelope designs and the count. **Never the sender names.** | Who wrote to you is private. If the count is hidden, they get at most 3 envelopes and no number. |
 | What the owner sees early | The outside of each envelope, "from" included | That's what a mailbox is. |
@@ -41,7 +41,8 @@ Slug: the name plus 5 random characters, like `ana-7k2fq`, with no look-alike le
 |---|---|
 | `POST /api/mailbox`, `PATCH`, `DELETE` | make, change (name, colour, count, accepting, show state), delete everything |
 | `GET /api/mailbox` | `owner_mailbox()` |
-| `POST /api/session`, `DELETE` | trade Google's token for our own HttpOnly cookie; sign out |
+| `GET /api/session/google`, `POST` | off to Google; back again, trading its token for our own HttpOnly cookie |
+| `GET /api/session`, `DELETE` | first name of whoever is signed in; sign out |
 | the `/to/[slug]` page itself | `public_mailbox()`, on the server, so no extra request |
 | `POST /api/to/[slug]/media` | makes a `media` row and a one-time upload link |
 | `POST /api/to/[slug]/letters` | `drop_letter()` |

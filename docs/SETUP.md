@@ -35,7 +35,7 @@ Hobby is for non-commercial use only. No ads, no selling anything on it.
   - `http://localhost`
   - `http://localhost:3000`
   - `https://YOUR-ADDRESS`
-  - Authorized redirect URI: the callback address shown on Supabase's Google page (a backup path, takes a second).
+  - Authorized redirect URIs: `https://YOUR-ADDRESS/api/session/google` (sign-in needs this one, exactly) and `http://localhost:3000/api/session/google` for this laptop.
 - [ ] Put the Client ID into `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
 - [ ] In Supabase, open Authentication, then the Google provider. Turn it on and paste the Client ID and Client Secret. Leave "Skip nonce check" off.
 - [ ] Under Audience, press **Publish app** so it says **In production**. Do this before you share the site with anyone.
