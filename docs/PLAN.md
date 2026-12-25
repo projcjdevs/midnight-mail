@@ -1,0 +1,90 @@
+# The plan
+
+Goal: strangers can put up a mailbox, share it, get letters, and open them at midnight on January 1, 2027. Free to run.
+
+## How it works
+
+    phone  ->  Next.js on Vercel (Singapore)  ->  Supabase (Postgres, sign-in, private files)
+       \____ photos and voice go straight to Supabase storage with a one-time upload link
+
+- **The browser never touches the database.** It only calls our own `/api` routes, which use the secret key on the server.
+- **The midnight lock is in the database.** Letter text can only come out of `read_letter()`, which checks the database's own clock. Even our server can't read a letter early. Already written and tested: `supabase/migrations` and `supabase/tests/lock_test.sql`.
+- **Nothing has to run at 12:00.** There is no midnight job that could be late. The time simply passes.
+
+## Decisions
+| Question | Decision | Why |
+|---|---|---|
+| Where files live | Supabase Storage, private | Replaces the earlier Cloudflare R2 idea. R2 needs a subscription checkout; this is one less account. `media.store` lets new files move to R2 later without touching old ones. |
+| Sign-in | Google's own button plus `signInWithIdToken` with a nonce | The usual redirect shows a `xxxx.supabase.co` address on Google's screen, which looks fishy. |
+| Who signs in | Mailbox owners only | Writers just write. |
+| What visitors see | Envelope designs and the count. **Never the sender names.** | Who wrote to you is private. If the count is hidden, they get at most 3 envelopes and no number. |
+| What the owner sees early | The outside of each envelope, "from" included | That's what a mailbox is. |
+| Timezone | Taken from the owner's phone, shown when they make the mailbox, then locked | Otherwise you could "move" to an earlier midnight. |
+| Letters after midnight | Still accepted; they arrive openable, sealed, in the album | People will be late. |
+| One mailbox per person per year | Yes | It becomes a yearly thing. |
+
+## Pages and links
+| Page | Who | What |
+|---|---|---|
+| `/` | anyone | Put up a mailbox; Google sign-in happens on "Put it up", not before |
+| `/mailbox` | owner | Countdown, show, bundle, album |
+| `/to/[slug]` | visitor | The mailbox and its pile, then "Write Ana a letter" |
+| `/to/[slug]/write` | writer | The six writing steps |
+| `/peek` | anyone | The sample mailbox, clearly marked as samples |
+| `/privacy` | anyone | What we keep, how to delete it. Google asks for this |
+
+Slug: the name plus 5 random characters, like `ana-7k2fq`, with no look-alike letters.
+
+## API
+| Route | Uses |
+|---|---|
+| `POST /api/mailbox`, `PATCH`, `DELETE` | make, change (name, colour, count, accepting, show state), delete everything |
+| `GET /api/mailbox` | `owner_mailbox()` |
+| `GET /api/to/[slug]` | `public_mailbox()` |
+| `POST /api/to/[slug]/media` | makes a `media` row and a one-time upload link |
+| `POST /api/to/[slug]/letters` | `drop_letter()` |
+| `GET /api/letters/[id]` | `read_letter()`, then short-lived links for its photo and voice |
+| `POST /api/letters/[id]/hide` | `hide_letter()`, with an optional report |
+| `GET /api/cron/daily` | Once a day: delete uploads never sent, clear old rate counts, note storage used. Also keeps the free database from being paused |
+
+Every response about letters is `Cache-Control: no-store`. Check every input on the server: patterns, colours, handwriting and slide types must be from our lists; the doodle must match `^[MLl0-9 -]*$`; everything a person typed is only ever shown as text.
+
+## The midnight rush
+Everyone in the Philippines hits 12:00 in the same second, on a free database.
+- The owner's page already has every envelope before midnight, so **the countdown and fireworks need no internet at all**.
+- Letter contents load one at a time when opened. The first one is fetched during the show, after a random wait of 0 to 15 seconds, with retries.
+- The countdown follows the server's clock (`now` is in every response), not the phone's.
+
+## Lots of letters
+- Up to 300 letters per mailbox. Covers are small, so the whole pile loads at once. Album images are drawn only when scrolled near.
+- **Known bug:** `Night.setLetters` keeps only the newest 14, so with 15 or more the first letter isn't on top and the "20 letters, 20 fireworks" line isn't true. Fix: the oldest 12 fly as envelopes, every other letter still goes off in its own colour in the finale, and the oldest letter ends on top.
+- Sending: `client_key` is made once per letter, so a retry on bad signal never sends twice. The draft is kept until the server says "sent".
+- "Write to someone else" keeps the sender's name, handwriting and envelope.
+
+## Links opened inside Messenger and Instagram
+Google blocks its sign-in inside in-app browsers, and that's exactly where our links get tapped.
+- **Writing must work there**, without sign-in. Photo picker and microphone can fail there; say so kindly and let them send anyway.
+- **Putting up or opening a mailbox:** detect the in-app browser and show "Open this in Chrome/Safari", with a copy-link button. On Android, an `intent://` link can open Chrome directly.
+
+## Free limits, checked December 25, 2026
+| | Free | Means |
+|---|---|---|
+| Supabase database | 500 MB | Text only, so tens of thousands of letters |
+| Supabase files | 1 GB | About 3,000 letters at an estimated 300 KB each |
+| Supabase downloads | 5 GB, plus 5 GB cached, a month | About 16,000 letter openings at 300 KB |
+| Supabase pause | After 1 week without activity | The daily job prevents this |
+| Vercel traffic | 100 GB a month | About 40,000 first visits at an estimated 2.5 MB |
+| Vercel scheduled jobs | Once a day, any time within the hour | So nothing important depends on them |
+
+Files run out first. Shrink photos to 1100 px WebP, about 150 KB. At 700 MB: move new uploads to R2, or stop accepting photos but keep accepting letters.
+
+## Abuse
+Anyone with a link can write, so: rate limits by salted hash of the address (generous, since many Filipino phones share one address: 30 letters an hour per address, 60 per mailbox), "hide this letter" and "report" for owners, "stop accepting letters", and delete my mailbox. Turnstile only if needed.
+
+## What could go wrong
+| Risk | What we do |
+|---|---|
+| Sign-in breaks for strangers | Test on Dec 28 with an account that isn't yours |
+| Weak phones stutter | `Night.adapt()` already lowers quality; test on a cheap Android |
+| Something breaks on Dec 31 | Code freeze the night before. Only fixes that stop a real break |
+| We go viral | Text still works when photos are paused |

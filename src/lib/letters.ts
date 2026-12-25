@@ -1,0 +1,48 @@
+import type { Letter, SlideType } from './types';
+/** Fictional sample letters, so the mailbox has something in it before the backend exists. */
+export const SAMPLE_LETTERS: Letter[] = [
+  { id: 'mika', from: 'Mika', to: 'Ana', greeting: 'Dear Ana,', signoff: 'Love,', hand: 'nanum', ink: '#2438A6', doodle: 'sample:smile', shell: 'chrysanthemum', receivedAt: '2026-12-26', sample: true,
+    style: { color: '#E4476F', pattern: 'sampaguita', stamp: 'firework', stampColor: '#1F3FA8' }, photo: 'sample:ridge', caption: 'Baguio, June. Lost, but happy.',
+    message: 'I don’t think I ever said this properly, so here it is in writing.\n\nThis year was a lot. You moved cities, I changed jobs, and somehow we still ended up on the phone every Sunday like nothing changed. Thank you for answering at 2am when I was spiralling about things that were really not that deep. Thank you for Baguio, where we got lost twice and you blamed the map both times.\n\nI’m proud of you for everything you didn’t post about.',
+    intro: '2026 wasn’t just a year. It was ours.', closing: 'Here’s to more years with you.', voiceSeconds: 9, voice: 'sample:tune',
+    slides: [{ type: 'num', a: '47', b: 'iced coffees we split. You still owe me 9.' }, { type: 'photo', a: 'June', b: 'The trip where the map was “wrong”', photo: 'sample:ridge' }, { type: 'song', a: 'Golden Hour', b: 'JVKE', c: 'On repeat the whole drive up' }, { type: 'wish', a: 'More beach days. Fewer 2am spirals. Same Sundays.' }] },
+  { id: 'mom', from: 'Mom', to: 'Ana', greeting: 'Dear Ana,', signoff: 'Love always,', hand: 'aurore', ink: '#1C1B22', shell: 'heart', receivedAt: '2026-12-27', sample: true,
+    style: { color: '#F3B73B', pattern: 'gingham', stamp: 'heart', stampColor: '#C8321F' }, photo: 'sample:lights', caption: 'Your tree, the first one on your own',
+    message: 'Anak, I know you’re busy and I know I text too much. But this year I watched you figure out so many things on your own, and I want you to know I noticed. The new apartment, the new job, learning to cook sinigang over a video call with me. You still put too much salt, but it’s getting better.\n\nCome home soon. Your room is still yours.',
+    intro: 'You grew up a little more this year. I saw all of it.', closing: 'Come home soon. Happy New Year, anak.', voiceSeconds: 9, voice: 'sample:tune',
+    slides: [{ type: 'num', a: '212', b: '“Kumain ka na?” texts' }, { type: 'moment', a: 'You cooking sinigang on a video call while the whole family watched and gave advice.' }, { type: 'thanks', a: 'still calling me first when something good happens.' }] },
+  { id: 'shs', from: 'your SHS friend', to: 'Ana', greeting: 'Hi Ana,', signoff: 'Still your seatmate,', hand: 'kalam', ink: '#8A1F3D', shell: 'ring', receivedAt: '2026-12-29', sample: true,
+    style: { color: '#6B5BD6', pattern: 'night', stamp: 'moon', stampColor: '#C8321F' },
+    message: 'You’ll know who this is by the second paragraph.\n\nWe hadn’t really talked since graduation. Then in August you replied to my story like no time had passed, and I remembered how easy it always was with you. Thanks for the playlist, and for still laughing at the umbrella thing.\n\nI’d like to not lose touch again in 2027, if you’ll let me.',
+    intro: 'Four years of nothing, then August.', closing: 'Same seat next year?',
+    slides: [{ type: 'word', a: 'Unexpected' }, { type: 'joke', a: 'Blue umbrella. That’s it, that’s the whole joke.' }] },
+  { id: 'team', from: 'everyone at Team Bluebird', to: 'Ana', greeting: 'Dear Ana,', signoff: 'From all of us,', hand: 'gaegu', ink: '#2438A6', shell: 'crackle', receivedAt: '2026-12-30', sample: true,
+    style: { color: '#2B7FD0', pattern: 'airmail', stamp: '2026', stampColor: '#C8321F' },
+    message: 'To the person who kept our launch boards organised and our morale intact: thank you.\n\n2026 had three launches, one fire drill and far too many “quick syncs”, and you made the hard weeks feel lighter. We’re lucky to work with you.',
+    intro: 'Three launches. One fire drill. None of it without you.', closing: 'Here’s to shipping more together.',
+    slides: [{ type: 'num', a: '3', b: 'launches shipped together' }, { type: 'top3', a: 'Top Ana moments', b: 'The colour-coded launch board', c: 'Ube pandesal on crunch week', d: '“Let’s take this offline”' }] },
+  { id: 'lola', from: 'Lola Nena', to: 'Ana', greeting: 'Mahal kong apo,', signoff: 'Ingat lagi,', hand: 'aurore', ink: '#1D5B45', shell: 'willow', receivedAt: '2026-12-31', sample: true,
+    style: { color: '#EE7A3C', pattern: 'banig', stamp: 'moon', stampColor: '#2A6B57' },
+    message: 'Your cousin helped me type this. I am 78 years old and sending a letter on the internet, so you know I love you.\n\nThank you for visiting in April and for teaching me to video call. Now I can see your face every Sunday. Be kind to yourself, eat on time, and don’t forget to pray.',
+    intro: 'Your Lola learned the internet just to send you this.', closing: 'Happy New Year, apo. Eat on time.', voiceSeconds: 9, voice: 'sample:tune',
+    slides: [{ type: 'months', a: 'April: you came home for my birthday', b: 'August: our first video call', c: 'December: a photo of your little Christmas tree' }] },
+  { id: 'me', from: 'you, back in December', to: 'Ana', self: true, greeting: 'Dear me,', signoff: 'Proud of you,', hand: 'kalam', ink: '#2438A6', shell: 'palm', receivedAt: '2026-12-31', sample: true,
+    style: { color: '#2F9C8C', pattern: 'kraft', stamp: '2026', stampColor: '#C8321F' },
+    message: 'You made it. Remember when you weren’t sure you’d last three months in the new city? You did.\n\nDon’t forget how scared you were, and that you did it anyway.',
+    intro: 'You weren’t sure you’d make it through 2026. You did.', closing: 'Here’s to more years of you.',
+    slides: [{ type: 'wish', a: 'Rest before you’re tired. Call Lola more. Keep saying yes to things that scare you a little.' }] },
+];
+export const SLIDE_TYPES: { type: SlideType; name: string; hint: string; fields: { key: 'a' | 'b' | 'c' | 'd'; label: string; placeholder: string; max: number }[] }[] = [
+  { type: 'num', name: 'By the numbers', hint: '47 iced coffees we split', fields: [{ key: 'a', label: 'Number', placeholder: '47', max: 5 }, { key: 'b', label: 'What it counts', placeholder: 'iced coffees we split', max: 80 }] },
+  { type: 'photo', name: 'Photo memory', hint: 'A photo, a month, a caption', fields: [{ key: 'a', label: 'Month', placeholder: 'June', max: 14 }, { key: 'b', label: 'Caption', placeholder: 'The trip where we got lost', max: 60 }] },
+  { type: 'moment', name: 'A moment I’ll never forget', hint: 'One moment, one sentence', fields: [{ key: 'a', label: 'The moment', placeholder: 'When you…', max: 140 }] },
+  { type: 'song', name: 'Our song', hint: 'Title and artist', fields: [{ key: 'a', label: 'Song title', placeholder: 'Song title', max: 40 }, { key: 'b', label: 'Artist', placeholder: 'Artist', max: 40 }, { key: 'c', label: 'Why this one', placeholder: 'On repeat the whole drive up', max: 60 }] },
+  { type: 'top3', name: 'Top 3', hint: 'Top 3 places we ate', fields: [{ key: 'a', label: 'List title', placeholder: 'Top places we ate', max: 40 }, { key: 'b', label: 'First', placeholder: '', max: 60 }, { key: 'c', label: 'Second', placeholder: '', max: 60 }, { key: 'd', label: 'Third', placeholder: '', max: 60 }] },
+  { type: 'months', name: 'Month by month', hint: 'Three months, one line each', fields: [{ key: 'a', label: 'First month', placeholder: 'April: you came home', max: 70 }, { key: 'b', label: 'Second month', placeholder: 'August: …', max: 70 }, { key: 'c', label: 'Third month', placeholder: 'December: …', max: 70 }] },
+  { type: 'word', name: 'One word for our year', hint: 'Cut out, letter by letter', fields: [{ key: 'a', label: 'One word', placeholder: 'Chaotic', max: 11 }] },
+  { type: 'thanks', name: 'Thank you for', hint: 'Finish the sentence', fields: [{ key: 'a', label: 'Thank you for…', placeholder: 'staying on call when I couldn’t sleep', max: 140 }] },
+  { type: 'joke', name: 'Inside joke', hint: 'Only they’ll get it', fields: [{ key: 'a', label: 'The joke', placeholder: '', max: 120 }] },
+  { type: 'wish', name: 'For 2027', hint: 'A wish or a promise', fields: [{ key: 'a', label: 'Your wish for them', placeholder: 'More beach days', max: 140 }] },
+];
+export const INTROS = ['2026 wasn’t just a year. It was ours.', 'Before this year ends, let’s look back at ours.', 'You were in so many of my favourite moments this year.', 'Let’s rewind our 2026, one last time.'];
+export const CLOSINGS = ['Here’s to more years with you.', 'Same us, new year.', 'See you in 2027, and every year after.'];

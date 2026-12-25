@@ -1,0 +1,4 @@
+'use client';
+import { useEffect, useState } from 'react'; import { useRouter } from 'next/navigation'; import { useStore } from '../lib/store'; import { Go, useAtmosphere, type Route } from './hooks'; import { Home } from './Home'; import { Mailbox } from './Mailbox'; import { Write } from './Write';
+export function Screens({ route }: { route: Route }) { const [ready, set] = useState(false); useAtmosphere(); useEffect(() => { void Promise.resolve(useStore.persist.rehydrate()).then(() => set(true)); }, []); if (!ready) return null; return route === 'home' ? <Home /> : route === 'mailbox' ? <Mailbox /> : <Write />; }
+export function App({ route }: { route: Route }) { const r = useRouter(); return <Go.Provider value={(x) => r.push(x === 'home' ? '/' : `/${x}`)}><Screens route={route} /></Go.Provider>; }

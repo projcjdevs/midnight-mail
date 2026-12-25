@@ -1,0 +1,118 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import gsap from 'gsap';
+import { Fireworks, SparkText } from './fireworks';
+import { CRATE, makeCity, makeCrate, makeMailbox, makeParol, makeRoof, makeSky, BOX } from './world';
+import { makeSheet, SHEET_H, SHEET_W, type Sheet } from './sheet';
+import { drawBack, drawFront } from '../lib/draw';
+import type { Letter, Shell } from '../lib/types';
+export type View = 'mailbox' | 'close' | 'sky' | 'setup' | 'stack';
+const VIEWS: Record<View, { p: [number, number, number]; t: [number, number, number] }> = {
+  mailbox: { p: [0.7, 1.86, 5.0], t: [0.02, 0.98, 0] }, setup: { p: [0.75, 1.5, 3.7], t: [0, 0.98, 0] }, close: { p: [0.45, 1.42, 2.75], t: [0, 1.38, 0] }, sky: { p: [0.2, 1.15, 6.6], t: [0, 3.55, 0] }, stack: { p: [0.62, 1.3, 2.5], t: [CRATE.x, 0.19, CRATE.z - 0.05] },
+};
+interface Item { sheet: Sheet; letter: Letter; home: THREE.Vector3; rot: THREE.Euler }
+export class Night {
+  scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(42, 1, 0.05, 400); fw: Fireworks; sparks = new SparkText();
+  private renderer: THREE.WebGLRenderer; private composer: EffectComposer; private bloom: UnrealBloomPass; private sky = makeSky(); private city = makeCity(); private box: ReturnType<typeof makeMailbox>; private items: Item[] = []; private bundle = new THREE.Group(); private parol = makeParol(); onLand?: () => void; private burst = new THREE.DirectionalLight(0xffffff, 0);
+  private look = new THREE.Vector3(...VIEWS.mailbox.t); private last = 0; private raf = 0; private tl?: gsap.core.Timeline; private amb = 0; private nextAmb = 0; private slow = 0; private dpr: number; private lowered = false; private ro: ResizeObserver; active = true; onFrame?: (c: HTMLCanvasElement) => void; private bulbs = new THREE.PointLight(0xffa45a, 2.6, 7, 1.8);
+  constructor(private canvas: HTMLCanvasElement, o: { name: string; color: string; letters: Letter[]; reduced?: boolean; low?: boolean }) {
+    this.reduced = !!o.reduced; this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); const phone = Math.min(innerWidth, innerHeight) < 600; this.dpr = o.low ? 1 : Math.min(devicePixelRatio || 1, phone ? 2 : 1.75);
+    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.toneMapping = THREE.NeutralToneMapping; this.renderer.toneMappingExposure = 1.15;
+    this.fw = new Fireworks(o.low ? 0.6 : 1); this.box = makeMailbox(o.color, o.name);
+    const pm = new THREE.PMREMGenerator(this.renderer); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.05).texture; this.scene.environmentIntensity = 0.075; pm.dispose();
+    const mail = this.box.group; mail.rotation.y = 0.42; this.scene.add(this.sky.mesh, this.city.mesh, makeRoof(), mail, this.fw.group, makeCrate(), this.bundle); this.parol.position.set(0.74, 2.02, -1.05); this.scene.add(this.parol);
+    this.scene.add(new THREE.HemisphereLight(0x5a6388, 0x2c1a10, 0.42)); this.bulbs.position.set(0.8, 2.1, 0.7); const street = new THREE.SpotLight(0xffb27a, 44, 14, 0.55, 0.9, 1.8); street.position.set(-3.4, 4.2, 3.2); street.target.position.set(0, 1, 0); street.castShadow = true; street.shadow.mapSize.set(1024, 1024); street.shadow.bias = -0.0008; street.shadow.normalBias = 0.02; street.shadow.camera.near = 1; street.shadow.radius = 4; const rim = new THREE.PointLight(0x6f8cff, 3, 7, 1.8); rim.position.set(1.9, 2, -1.7); this.scene.add(this.bulbs, street, street.target, rim);
+    this.burst.castShadow = true; this.burst.shadow.mapSize.set(1024, 1024); const sc = this.burst.shadow.camera; sc.left = sc.bottom = -3.2; sc.right = sc.top = 3.2; sc.far = 30; this.burst.shadow.bias = -0.0006; this.burst.shadow.normalBias = 0.02; this.scene.add(this.burst, this.burst.target); this.burst.target.position.set(0, 0.9, 0);
+    this.sparks.points.position.set(0, 9, -14); this.scene.add(this.sparks.points);
+    this.composer = new EffectComposer(this.renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: o.low ? 0 : 4 })); this.composer.addPass(new RenderPass(this.scene, this.camera)); this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.42, 0.7, 0.8); this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass());
+    this.camera.position.set(...VIEWS.mailbox.p); this.setLetters(o.letters); this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(canvas.parentElement!); this.resize(); this.loop(performance.now());
+  }
+  private reduced: boolean;
+  resize() { const p = this.canvas.parentElement; if (!p) return; const w = p.clientWidth || 1, h = p.clientHeight || 1; this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(w, h, false); this.composer.setPixelRatio(this.dpr); this.composer.setSize(w, h); this.camera.aspect = w / h; this.camera.fov = w / h < 0.5 ? 45 : 42; this.camera.updateProjectionMatrix(); const px = (h * this.dpr) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)); this.fw.uniforms.uPx.value = px; this.sparks.uniforms.uPx.value = px; }
+  setName(n: string) { this.box.paint(n || ' '); } setColor(c: string) { this.box.setColor(c); }
+  setLetters(ls: Letter[]) {
+    for (const i of this.items) { this.scene.remove(i.sheet.mesh); i.sheet.mesh.geometry.dispose(); i.sheet.mat.map?.dispose(); i.sheet.mat.dispose(); } const show = ls.slice(-14);
+    this.items = show.map((letter, i) => { const mk = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }; const sheet = makeSheet(mk(drawFront(letter.style, letter.to, letter.from, false, letter.hand, letter.ink)), mk(drawBack(letter.style))); this.scene.add(sheet.mesh);
+      const k = Math.sin(i * 12.9) * 0.5 + 0.5, k2 = Math.sin(i * 7.7 + 2) * 0.5 + 0.5; // drifts of post around the foot of the box
+      const spots = [[-0.46, 0.5, 0.35, 0], [0.34, 0.98, -0.22, 1], [-0.3, 1.0, 0.3, 0], [0.47, 1.05, 0.34, 1], [-0.62, 0.8, 0.9, 0], [0.42, 1.0, -0.06, 1]], s = spots[i % 6], home = new THREE.Vector3(s[0] + (i > 5 ? k - 0.5 : 0) * 0.3, (s[3] ? CRATE.y : 0) + 0.012 + Math.floor(i / 6) * 0.012 + i * 0.003, s[1] + (i > 5 ? k2 - 0.5 : 0) * 0.2), rot = new THREE.Euler(-Math.PI / 2, 0, s[2]); return { sheet, letter, home, rot }; }); this.restore();
+  }
+  private restore() { this.untie(); for (const i of this.items) { const m = i.sheet.mesh; m.visible = true; m.position.copy(i.home); m.rotation.copy(i.rot); m.scale.setScalar(1); i.sheet.u.uRoll.value = 0; i.sheet.u.uHeat.value = 0; i.sheet.u.uBend.value = 0.35; } this.box.door.rotation.x = 0; this.box.flag.rotation.x = 0; }
+  view(v: View, dur = 1.6) { const q = VIEWS[v]; gsap.killTweensOf([this.camera.position, this.look]); if (this.reduced || !dur) { this.camera.position.set(...q.p); this.look.set(...q.t); return; } gsap.to(this.camera.position, { x: q.p[0], y: q.p[1], z: q.p[2], duration: dur, ease: 'power3.inOut' }); gsap.to(this.look, { x: q.t[0], y: q.t[1], z: q.t[2], duration: dur, ease: 'power3.inOut' }); }
+  ambient(rate: number) { this.amb = rate; this.nextAmb = this.fw.time + 0.4; }
+  /** Write in sparks. Pass null to let them go out. at: 0 top of the sky, 1 lower. */
+  write(text: string | null, o: { height?: number; y?: number; dur?: number } = {}) {
+    const u = this.sparks.uniforms; gsap.killTweensOf([u.uMix, u.uAlpha]); if (text === null) { gsap.to(u.uAlpha, { value: 0, duration: 0.5 }); return; }
+    const dist = this.camera.position.distanceTo(this.sparks.points.position) || 20, vis = 2 * dist * Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect; this.sparks.write(text, vis * 0.8, o.height ?? 5.4); if (o.y !== undefined) this.sparks.points.position.y = o.y;
+    if (this.reduced) { u.uMix.value = 1; u.uAlpha.value = 1; } else { gsap.to(u.uMix, { value: 1, duration: o.dur ?? 0.75, ease: 'none' }); gsap.to(u.uAlpha, { value: 1, duration: 0.25 }); }
+  }
+  skyPoint(i: number, n: number) { const k = n < 2 ? 0 : (i * 0.618 + 0.15) % 1, half = 11 * Math.tan((this.camera.fov * Math.PI) / 360) * 2 * this.camera.aspect * 0.8; return new THREE.Vector3((k - 0.5) * 2 * Math.min(half * 0.62, 11), 11.4 + ((i * 0.41 + 0.3) % 1) * 5.4, -22 - ((i * 0.77) % 1) * 5); }
+  volley(hex: string, shell: Shell, n = 3) { for (let i = 0; i < n; i++) gsap.delayedCall(i * 0.55, () => { const to = this.skyPoint(i * 3 + Math.floor(Math.random() * 7), 9); if (this.reduced) return; this.fw.rocket(new THREE.Vector3(to.x * 0.6, -4, to.z), to, 0.95); gsap.delayedCall(0.95, () => this.fw.burst(to, i % 2 ? 'peony' : shell, hex, 3.5)); }); }
+  /** Door drops, letters rise and hang in the air, then each one rolls into a kwitis, lights and flies. */
+  playShow(cb: { headline: () => void; done: () => void }) {
+    this.stop(); this.restore(); this.fw.clear(); this.camera.position.set(...VIEWS.mailbox.p); this.look.set(...VIEWS.mailbox.t);
+    if (this.reduced) { this.box.door.rotation.x = 1.9; this.items.forEach((i) => (i.sheet.mesh.visible = false)); this.view('sky', 0); cb.headline(); cb.done(); return; }
+    const tl = (this.tl = gsap.timeline()), n = this.items.length; tl.call(() => this.view('close', 1.1), [], 0); tl.to(this.box.flag.rotation, { x: -Math.PI / 2, duration: 0.5, ease: 'power2.in' }, 0.35); tl.to(this.box.door.rotation, { x: 1.95, duration: 1.25, ease: 'bounce.out' }, 0.7);
+    // Everything on the floor is swept inside the box first, so all of it can come out of the door.
+    const mouth = new THREE.Vector3(0, BOX.h * 0.42, -0.3).applyMatrix4(this.box.group.matrixWorld), front = new THREE.Vector3(0, BOX.h * 0.5, 0.75).applyMatrix4(this.box.group.matrixWorld);
+    this.items.forEach((it, i) => { const m = it.sheet.mesh; tl.set(m, { visible: false }, 0.02); tl.call(() => { m.position.copy(mouth); m.rotation.set(-1.2, 0.42, 0); m.scale.setScalar(0.82); m.visible = true; it.sheet.u.uBend.value = 2.4; }, [], 1.3 + i * 0.13); });
+    tl.call(() => this.view('sky', 3.2), [], 2.1); const cols = Math.min(3, n);
+    this.items.forEach((it, i) => {
+      const m = it.sheet.mesh, u = it.sheet.u, t0 = 1.32 + i * 0.13, col = i % cols, row = Math.floor(i / cols), hang = new THREE.Vector3((col - (cols - 1) / 2) * 0.62 + (row % 2) * 0.14, 2.5 + (row % 3) * 0.5 + (col % 2) * 0.12, 1.35 - row * 0.12);
+      const path = new THREE.CatmullRomCurve3([mouth, front, new THREE.Vector3(front.x * 0.6 + hang.x * 0.5, 2.0, 1.7), hang]), o = { k: 0 }; tl.to(o, { k: 1, duration: 1.55, ease: 'power2.out', onUpdate: () => { path.getPoint(o.k, m.position); } }, t0);
+      tl.to(m.rotation, { x: 0.12 * Math.sin(i * 2), y: -6.283 + 0.25 * Math.sin(i * 1.7), z: 0.18 * Math.sin(i * 3.1), duration: 1.7, ease: 'power2.out' }, t0); tl.to(m.scale, { x: 1, y: 1, z: 1, duration: 0.8 }, t0); tl.to(u.uBend, { value: 0.8, duration: 1.4, ease: 'elastic.out(1,.45)' }, t0 + 0.4);
+      const gap = n > 8 ? 0.42 : 0.72, t1 = 4.0 + i * gap; tl.to(m.position, { y: `+=${0.05}`, duration: 0.9, ease: 'sine.inOut', yoyo: true, repeat: Math.max(1, Math.floor((t1 - t0 - 1.6) / 0.9)) }, t0 + 1.56);
+      tl.to(u.uRoll, { value: 1, duration: 0.72, ease: 'power2.inOut' }, t1); tl.to(u.uBend, { value: 0, duration: 0.3 }, t1); tl.to(m.rotation, { x: 0, z: 0, y: `-=${6.283}`, duration: 0.95, ease: 'power2.inOut' }, t1); tl.to(u.uHeat, { value: 1, duration: 0.3, ease: 'power2.in' }, t1 + 0.6);
+      const to = this.skyPoint(i, n), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), fly = 1.15; let ride: ((u: number, o?: THREE.Vector3) => THREE.Vector3) | null = null; const f = { u: 0 };
+      tl.call(() => { gsap.killTweensOf(m.position); ride = this.fw.rocket(m.position.clone(), to, fly); }, [], t1 + 0.95);
+      tl.to(f, { u: 1, duration: fly, ease: 'none', onUpdate: () => { if (!ride) return; ride(f.u, a); ride(Math.min(1, f.u + 0.02), b); m.position.copy(a); dir.subVectors(b, a); if (dir.lengthSq() > 1e-6) m.quaternion.setFromUnitVectors(up, dir.normalize()); }, onComplete: () => { m.visible = false; } }, t1 + 0.95);
+      tl.call(() => this.fw.burst(to, it.letter.shell, it.letter.style.color, 3.9), [], t1 + 0.95 + fly);
+    });
+    const end = 4.0 + (n - 1) * (n > 8 ? 0.42 : 0.72) + 2.3;
+    this.items.slice(0, 5).forEach((it, i) => tl.call(() => { const p = this.skyPoint(i * 2 + 1, 9); this.fw.burst(p, i % 3 === 2 ? 'willow' : it.letter.shell, it.letter.style.color, 3.1); }, [], end + 0.75 + i * 0.3));
+    tl.call(cb.headline, [], end + 1.5); tl.call(() => { this.ambient(0.6); cb.done(); }, [], end + 5.2);
+  }
+  private untie() { for (const i of this.items) if (i.sheet.mesh.parent !== this.scene) this.scene.add(i.sheet.mesh); this.bundle.clear(); this.bundle.position.set(0, 0, 0); this.bundle.rotation.set(0, 0, 0); this.bundle.scale.setScalar(1); this.bundle.visible = true; }
+  /** After the last firework: the spent kwitis drift down, unroll back into letters and settle in one pile, oldest on top. */
+  gather(done: () => void) {
+    this.stop(); this.untie(); const n = this.items.length, tl = (this.tl = gsap.timeline()), T = 0.011, top = CRATE.y + 0.006; this.ambient(0.35);
+    const settle = (it: Item, i: number) => { const lv = n - 1 - i, m = it.sheet.mesh; m.visible = true; m.scale.setScalar(1); m.position.set(CRATE.x + Math.sin(i * 5.1) * 0.012, top + lv * T, CRATE.z + Math.cos(i * 3.7) * 0.01); m.rotation.set(-Math.PI / 2, 0, -0.16 + Math.sin(i * 7.3 + 1) * 0.1); it.sheet.u.uRoll.value = 0; it.sheet.u.uHeat.value = 0; it.sheet.u.uBend.value = 0.12; };
+    if (this.reduced) { this.items.forEach(settle); this.twine(n * T); this.view('stack', 0); done(); return; }
+    this.view('stack', 3.4); const gap = n > 8 ? 0.2 : 0.36;
+    this.items.forEach((it, i) => { const lv = n - 1 - i, m = it.sheet.mesh, u = it.sheet.u, sx = Math.sin(i * 2.4 + 0.6) * 0.55, ph = i * 1.9, tx = CRATE.x + Math.sin(i * 5.1) * 0.012, tz = CRATE.z + Math.cos(i * 3.7) * 0.01, rz = -0.16 + Math.sin(i * 7.3 + 1) * 0.1, k = { v: 0 }, at = 0.5 + lv * gap;
+      tl.call(() => { m.visible = true; m.scale.setScalar(1); u.uRoll.value = 1; u.uBend.value = 0; u.uHeat.value = 0.8; }, [], at); tl.to(u.uHeat, { value: 0, duration: 1.1 }, at + 0.1); tl.to(u.uRoll, { value: 0, duration: 1.05, ease: 'power2.inOut' }, at + 0.55); tl.to(u.uBend, { value: 1.7, duration: 0.6 }, at + 1.1); tl.to(u.uBend, { value: 0.12, duration: 0.7, ease: 'power2.out' }, at + 2.05);
+      tl.to(k, { v: 1, duration: 2.7, ease: 'sine.inOut', onUpdate: () => { const v = k.v, q = 1 - v, sway = Math.sin(v * 10 + ph) * q; m.position.set(tx + sx * q * q + sway * 0.24, top + lv * T + 2.3 * q + Math.abs(sway) * 0.05, tz + 0.35 * q * Math.sin(ph) + Math.cos(v * 8 + ph) * q * 0.12); m.rotation.set(-Math.PI / 2 + q * (1.0 + 0.4 * Math.sin(ph)) + sway * 0.3, sway * 0.75, rz + q * 1.6 * Math.sin(ph + 1)); }, onComplete: () => { settle(it, i); this.onLand?.(); } }, at); });
+    tl.call(() => this.twine(n * T), [], '+=0.15'); tl.call(done, [], '+=0.75');
+  }
+  private twine(h: number) {
+    for (const i of this.items) this.bundle.attach(i.sheet.mesh); const mat = new THREE.MeshStandardMaterial({ color: '#d8402b', roughness: 0.9 }), y0 = CRATE.y + 0.002, y1 = CRATE.y + h + 0.012, g = new THREE.Group(), tube = (p: number[][], closed: boolean, r = 0.0042) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map((q) => new THREE.Vector3(...(q as [number, number, number]))), closed, 'catmullrom', 0.2), 90, r, 7, closed), mat); m.castShadow = true; return m; }, a = SHEET_W / 2 + 0.012, b = SHEET_H / 2 + 0.012, my = (y0 + y1) / 2;
+    g.add(tube([[-a, my, 0], [-a + 0.012, y1, 0], [0, y1 + 0.002, 0], [a - 0.012, y1, 0], [a, my, 0], [a - 0.012, y0, 0], [-a + 0.012, y0, 0]], true), tube([[0, my, -b], [0, y1 + 0.004, -b + 0.012], [0, y1 + 0.006, 0], [0, y1 + 0.004, b - 0.012], [0, my, b], [0, y0, b - 0.012], [0, y0, -b + 0.012]], true)); const Y = y1 + 0.012; for (const s of [1, -1]) { g.add(tube([[0, Y, 0], [s * 0.035, Y + 0.028, 0.02], [s * 0.085, Y + 0.026, 0.028], [s * 0.095, Y + 0.008, 0.004], [s * 0.05, Y + 0.006, -0.012]], true), tube([[0, Y, 0], [s * 0.03, Y + 0.006, 0.04], [s * 0.055, Y - 0.004, 0.085], [s * 0.09, Y - 0.006, 0.105]], false)); } const knot = new THREE.Mesh(new THREE.SphereGeometry(0.0105, 12, 10), mat); knot.position.y = Y; g.add(knot);
+    g.position.set(CRATE.x, 0, CRATE.z); g.rotation.y = -0.16; g.name = 'twine'; this.bundle.add(g); if (!this.reduced) { g.children.forEach((c, i) => gsap.from(c.scale, { x: 0.001, z: 0.001, duration: 0.5, delay: i * 0.05, ease: 'back.out(1.6)' })); gsap.fromTo(this.bundle.scale, { y: 1.5 }, { y: 1, duration: 0.5, ease: 'back.out(3)' }); }
+  }
+  /** Pull the string and hand the top letter to the reader. */
+  untieAndOpen(done: () => void) { const tw = this.bundle.getObjectByName('twine'), m = this.items.find((i) => i.letter)?.sheet.mesh; if (this.reduced || !m) return done(); if (tw) tw.children.forEach((c, i) => gsap.to(c.scale, { x: 0.001, z: 0.001, duration: 0.3, delay: (5 - i) * 0.03, ease: 'power2.in' })); this.scene.attach(m); const f = this.camera.position.clone().lerp(this.look, 0.42); gsap.to(m.position, { x: f.x, y: f.y, z: f.z, duration: 0.75, delay: 0.25, ease: 'power2.inOut' }); gsap.to(m.rotation, { x: -0.72, y: 0.1, z: 0, duration: 0.75, delay: 0.25, ease: 'power2.inOut', onComplete: done }); }
+  /** Keep them for later: the whole bundle goes back in the box and the door shuts. */
+  tuck(done: () => void) {
+    if (this.reduced) { this.bundle.visible = false; this.box.door.rotation.x = 0; this.view('sky', 0); return done(); } const o = new THREE.Vector3(CRATE.x, CRATE.y, CRATE.z), p = new THREE.Vector3(0, BOX.h * 0.14, -0.35).applyMatrix4(this.box.group.matrixWorld).sub(o), f = new THREE.Vector3(0, BOX.h * 0.4, 0.62).applyMatrix4(this.box.group.matrixWorld).sub(o), path = new THREE.CatmullRomCurve3([new THREE.Vector3(), new THREE.Vector3(f.x * 0.3, 0.62, 0.25), f, p]), k = { v: 0 }; const pivot = new THREE.Group(); pivot.position.copy(o); this.scene.add(pivot); pivot.attach(this.bundle);
+    this.view('close', 1.3); gsap.timeline().to(k, { v: 1, duration: 1.7, ease: 'power2.inOut', onUpdate: () => { pivot.position.copy(path.getPoint(k.v)).add(o); pivot.rotation.y = 0.58 * Math.min(1, k.v * 1.6); } }, 0.15).call(() => { this.onLand?.(); this.bundle.visible = false; this.scene.attach(this.bundle); this.scene.remove(pivot); }).to(this.box.door.rotation, { x: 0, duration: 0.55, ease: 'bounce.out' }).to(this.box.flag.rotation, { x: 0, duration: 0.4, ease: 'back.out(2)' }, '-=.15').call(() => { this.view('sky', 2.6); this.ambient(1); done(); }, [], '+=.35');
+  }
+  /** Leave the show: door open, letters gone, camera on the sky. */
+  afterShow() { this.stop(); this.untie(); this.items.forEach((i) => (i.sheet.mesh.visible = false)); this.box.door.rotation.x = 1.95; this.box.flag.rotation.x = -Math.PI / 2; this.view('sky', 0); }
+  beforeShow() { this.stop(); this.fw.clear(); this.restore(); this.ambient(0); this.view('mailbox', 0); }
+  stop() { this.tl?.kill(); this.tl = undefined; for (const i of this.items) gsap.killTweensOf([i.sheet.mesh.position, i.sheet.mesh.rotation]); }
+  setActive(on: boolean) { if (on === this.active) return; this.active = on; if (on) { this.last = performance.now(); this.loop(this.last); } else cancelAnimationFrame(this.raf); }
+  private loop = (now: number) => { if (!this.active) return; this.raf = requestAnimationFrame(this.loop); const raw = (now - this.last) / 1000; this.last = now; this.frame(Math.min(raw, 0.12)); this.adapt(raw); };
+  /** Drop resolution, then bloom, if a phone cannot keep up. */
+  private adapt(dt: number) { if (document.hidden) return; this.slow = dt > 0.03 ? this.slow + 1 : Math.max(0, this.slow - 0.5); if (this.slow > 50) { this.slow = 0; if (this.dpr > 1.1) { this.dpr = Math.max(1, this.dpr * 0.72); this.resize(); } else if (!this.lowered) { this.lowered = true; this.bloom.enabled = false; } } }
+  frame(dt: number) {
+    if (this.amb && !this.reduced && this.fw.time > this.nextAmb) { this.nextAmb = this.fw.time + (1.5 + Math.random() * 1.6) / this.amb; const L = this.items.length ? this.items[Math.floor(Math.random() * this.items.length)].letter : null, to = this.skyPoint(Math.floor(Math.random() * 9), 9); to.z -= 4; this.fw.rocket(new THREE.Vector3(to.x * 0.8, -5, to.z), to, 1.1); const col = L?.style.color ?? '#F3B73B', sh = L?.shell ?? 'peony'; gsap.delayedCall(1.1, () => this.active && this.fw.burst(to, Math.random() < 0.3 ? 'willow' : sh, col, 2.6 + Math.random() * 1.3)); }
+    this.fw.update(dt); this.sparks.uniforms.uTime.value = this.fw.time; this.sky.update(this.fw); const c = new THREE.Vector3(), dir = new THREE.Vector3(0, 0, 0); let sum = 0;
+    for (const f of this.fw.flashes) { const k = this.fw.intensity(f); sum += k; c.x += f.color.r * k; c.y += f.color.g * k; c.z += f.color.b * k; dir.addScaledVector(f.pos, k); }
+    this.city.u.uFlash.value.copy(c); if (sum > 0.002) { this.burst.intensity = Math.min(sum, 2.2) * 2.3; this.burst.color.setRGB(c.x / sum, c.y / sum, c.z / sum); dir.divideScalar(sum); dir.z = Math.max(dir.z, -9); this.burst.position.copy(dir.normalize().multiplyScalar(14)).add(this.burst.target.position); if (this.burst.position.z < -9) this.burst.position.z = -9; } else this.burst.intensity = 0;
+    const t = this.fw.time; this.parol.rotation.y = Math.sin(t * 0.7) * 0.35; this.parol.rotation.z = Math.sin(t * 0.9 + 1) * 0.035; this.camera.lookAt(this.look.x + Math.sin(t * 0.31) * 0.012, this.look.y + Math.sin(t * 0.43) * 0.01, this.look.z); this.sparks.points.lookAt(this.camera.position); this.composer.render(dt); this.onFrame?.(this.canvas);
+  }
+  dispose() { this.active = false; cancelAnimationFrame(this.raf); this.stop(); gsap.killTweensOf([this.camera.position, this.look]); this.ro.disconnect(); this.composer.dispose(); this.renderer.dispose(); }
+}

@@ -1,0 +1,20 @@
+'use client';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { grainTile, loadFonts } from '../lib/draw'; import type { Night } from '../three/night'; import { useStore } from '../lib/store'; import { bang, pauseAll, setSound, sfx, unlock } from '../lib/sound';
+export type Route = 'home' | 'mailbox' | 'write';
+export const Go = createContext<(r: Route) => void>(() => {}); export const useGo = () => useContext(Go);
+export const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Paper grain for CSS, sound on the first tap, silence when the tab is hidden. Used once, at the top. */
+export function useAtmosphere() {
+  const sound = useStore((s) => s.sound); useEffect(() => setSound(sound), [sound]);
+  useEffect(() => { document.documentElement.style.setProperty('--grain', `url(${grainTile().toDataURL('image/webp', 0.8)})`); void loadFonts(); const first = () => { unlock(); for (const e of ['pointerup', 'keydown']) removeEventListener(e, first); }; for (const e of ['pointerup', 'keydown']) addEventListener(e, first); const v = () => pauseAll(document.hidden); document.addEventListener('visibilitychange', v); return () => { for (const e of ['pointerup', 'keydown']) removeEventListener(e, first); document.removeEventListener('visibilitychange', v); }; }, []);
+}
+/** Mounts the rooftop. Returns null until it is ready, or 'flat' when this device has no WebGL. */
+export function useNight() {
+  const ref = useRef<HTMLCanvasElement>(null), [night, setNight] = useState<Night | 'flat' | null>(null);
+  useEffect(() => { let n: Night | undefined, dead = false; const s = useStore.getState(); void Promise.all([import('../three/night'), loadFonts()]).then(([m]) => { if (dead || !ref.current) return; try { n = new m.Night(ref.current, { name: s.owner, color: s.color, letters: s.letters, reduced: reducedMotion() }); n.fw.onBang = (k, p, x, sh) => { if (n!.active) bang(k, p, x, sh); }; n.onLand = () => sfx('land', { gain: 0.5 }); setNight(n); } catch (e) { console.warn('3D unavailable', e); setNight('flat'); } }); return () => { dead = true; n?.dispose(); }; }, []);
+  return [ref, night] as const;
+}
+export function useNow(ms = 250) { const [t, set] = useState(() => Date.now()); useEffect(() => { const i = setInterval(() => set(Date.now()), ms); return () => clearInterval(i); }, [ms]); return t; }
+export const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+export const inWords = (n: number) => ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][n] ?? String(n);

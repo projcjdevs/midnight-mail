@@ -1,0 +1,58 @@
+# Roadmap
+
+Today is Friday, December 25. People need days to write their letters, so **real mailboxes go out to friends on Monday the 28th, not the 31st.**
+
+Rule for every milestone: it's done when it was tried on a real phone at the live address, not when the code is written.
+
+## 0. Ground (Fri 25)
+- [x] Design, 3D, sounds, writing and reading screens
+- [x] Database, midnight lock and its tests
+- [ ] Git, `npm install`, `npm run build` clean on this laptop
+- [ ] Private GitHub repository, first deploy on Vercel
+- [ ] Supabase made, SQL run, **All lock tests passed**
+- **Done when:** the current app opens at our real address
+
+## 1. A real mailbox (Sat 26)
+- [ ] Google sign-in on "Put it up"; name and colour typed before signing in are kept
+- [ ] Mailbox saved, `/mailbox` loads it on any device, sign out
+- [ ] `/to/[slug]`, share sheet, copy link, QR you can save as an image
+- [ ] `/privacy`, `/peek`, link preview picture for Messenger
+- **Done when:** you make a mailbox on your laptop, and it opens on your phone from the QR
+
+## 2. Real letters (Sun 27)
+- [ ] Writing page tied to a mailbox; photos and voice upload straight to storage
+- [ ] Safe retries, kept drafts, clear message when something fails
+- [ ] Owner's pile shows real envelopes; visitors never see names
+- [ ] "Write to someone else" keeps the sender's details
+- **Done when:** three friends send letters with a photo and a voice note, one of them from inside Messenger
+
+## 3. Midnight (Mon 28)
+- [ ] Reading goes through `read_letter()`; opened status follows you to another device
+- [ ] Countdown on server time, show from envelopes already loaded, resume and "keep for later" saved
+- [ ] Fix the 14-letter limit in the show
+- [ ] `npm run rehearse`: makes a test mailbox with 40 letters that opens in 3 minutes
+- [ ] Google app set to In production; sign in with an account that isn't yours
+- **Done when:** a full rehearsal works on two phones, one with the internet cut at 10 seconds to go. Then **share with friends**
+
+## 4. Safe for strangers (Tue 29)
+- [ ] In-app browser screen (Messenger, Instagram, Facebook, TikTok)
+- [ ] Rate limits, hide, report, stop accepting, delete my mailbox
+- [ ] Daily job, storage warning, error pages in our own voice
+- [ ] Remove the preview menu and sample letters from the real mailbox
+- **Done when:** the checks in PLAN.md under "Abuse" and "Links opened inside" pass. Then **open to everyone**
+
+## 5. Polish and freeze (Wed 30)
+- [ ] **Centre-align the UI** (everything handwritten inside a letter stays as written)
+- [ ] Cheap Android, small iPhone, reduced motion, sound off
+- [ ] Second full rehearsal, back up the database
+- [ ] **Freeze at 9 PM**
+
+## 6. New Year's Eve (Thu 31)
+- [ ] No new features. Watch errors, storage and traffic
+- [ ] 11:30 PM: open your own mailbox and enjoy it
+
+## January
+Thank-you replies from inside a letter, take back a letter before midnight, save everything as a keepsake file, move files to R2 if we grow, 2027's mailbox.
+
+## If we run out of time
+Cut in this order: QR image download, reports (keep hide), video sharing, doodles. **Never cut:** the lock, safe retries, the in-app browser screen, the rehearsal.
