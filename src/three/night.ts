@@ -12,6 +12,8 @@ import { drawBack, drawFront } from '../lib/draw';
 import type { Letter, Shell } from '../lib/types';
 /** What this phone turned out to manage. Kept for the tab, so the next screen doesn't stutter while finding out again. */
 const FIT = 'midnight-mail-fit', fit = (): { dpr?: number; plain?: boolean } => { try { return JSON.parse(sessionStorage.getItem(FIT) ?? '{}'); } catch { return {}; } }, keepFit = (f: object) => { try { sessionStorage.setItem(FIT, JSON.stringify(f)); } catch { /* it will find out again */ } };
+/** Lets the page answer a tap before the next piece of work. */
+const breath = () => new Promise<void>((ok) => setTimeout(ok));
 export type View = 'mailbox' | 'close' | 'sky' | 'setup' | 'stack';
 const VIEWS: Record<View, { p: [number, number, number]; t: [number, number, number] }> = {
   mailbox: { p: [0.7, 1.86, 5.0], t: [0.02, 0.98, 0] }, setup: { p: [0.75, 1.5, 3.7], t: [0, 0.98, 0] }, close: { p: [0.45, 1.42, 2.75], t: [0, 1.38, 0] }, sky: { p: [0.2, 1.15, 6.6], t: [0, 3.55, 0] }, stack: { p: [0.62, 1.3, 2.5], t: [CRATE.x, 0.19, CRATE.z - 0.05] },
@@ -23,27 +25,31 @@ export class Night {
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(42, 1, 0.05, 400); fw: Fireworks; sparks = new SparkText();
   private renderer: THREE.WebGLRenderer; private composer: EffectComposer; private bloom: UnrealBloomPass; private sky = makeSky(); private city = makeCity(); private box: ReturnType<typeof makeMailbox>; private items: Item[] = []; private bundle = new THREE.Group(); private parol = makeParol(); onLand?: () => void; private burst = new THREE.DirectionalLight(0xffffff, 0);
   private look = new THREE.Vector3(...VIEWS.mailbox.t); private last = 0; private raf = 0; private tl?: gsap.core.Timeline; private amb = 0; private nextAmb = 0; private pace = 16; private settle = 0; private tock = 0; private street!: THREE.SpotLight; private dpr: number; private lowered = false; private ro: ResizeObserver; active = true; onFrame?: (c: HTMLCanvasElement) => void; private bulbs = new THREE.PointLight(0xffa45a, 2.6, 7, 1.8);
-  constructor(private canvas: HTMLCanvasElement, o: { name: string; color: string; letters: Letter[]; reduced?: boolean; low?: boolean }) {
+  /** Builds the rooftop a piece at a time, so a slow phone never freezes on it. */
+  static async make(canvas: HTMLCanvasElement, o: { name: string; color: string; letters: Letter[]; reduced?: boolean; low?: boolean }, wanted: () => boolean) { await breath(); const roof = makeRoof(); await breath(); const box = makeMailbox(o.color, o.name); await breath(); return wanted() ? new Night(canvas, { ...o, roof, box }) : null; }
+  constructor(private canvas: HTMLCanvasElement, o: { name: string; color: string; letters: Letter[]; reduced?: boolean; low?: boolean; roof?: ReturnType<typeof makeRoof>; box?: ReturnType<typeof makeMailbox> }) {
     this.reduced = !!o.reduced; this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); const phone = Math.min(innerWidth, innerHeight) < 600; const known = fit(); this.dpr = o.low ? 1 : Math.min(devicePixelRatio || 1, phone ? 2 : 1.75, known.dpr ?? 9); this.lowered = !!known.plain;
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.toneMapping = THREE.NeutralToneMapping; this.renderer.toneMappingExposure = 1.15;
-    this.fw = new Fireworks(o.low ? 0.6 : 1); this.box = makeMailbox(o.color, o.name);
-    const pm = new THREE.PMREMGenerator(this.renderer); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.05).texture; this.scene.environmentIntensity = 0.075; pm.dispose();
-    const mail = this.box.group; mail.rotation.y = 0.42; this.scene.add(this.sky.mesh, this.city.mesh, makeRoof(), mail, this.fw.group, makeCrate(), this.bundle); this.parol.position.set(0.74, 2.02, -1.05); this.scene.add(this.parol);
+    this.fw = new Fireworks(o.low ? 0.6 : 1); this.box = o.box ?? makeMailbox(o.color, o.name);
+    const mail = this.box.group; mail.rotation.y = 0.42; this.scene.add(this.sky.mesh, this.city.mesh, o.roof ?? makeRoof(), mail, this.fw.group, makeCrate(), this.bundle); this.parol.position.set(0.74, 2.02, -1.05); this.scene.add(this.parol);
     this.scene.add(new THREE.HemisphereLight(0x5a6388, 0x2c1a10, 0.42)); this.bulbs.position.set(0.8, 2.1, 0.7); const street = new THREE.SpotLight(0xffb27a, 44, 14, 0.55, 0.9, 1.8); street.position.set(-3.4, 4.2, 3.2); street.target.position.set(0, 1, 0); street.castShadow = true; street.shadow.mapSize.set(1024, 1024); street.shadow.bias = -0.0008; street.shadow.normalBias = 0.02; street.shadow.camera.near = 1; street.shadow.radius = 4; street.shadow.autoUpdate = false; street.shadow.needsUpdate = true; this.street = street; const rim = new THREE.PointLight(0x6f8cff, 3, 7, 1.8); rim.position.set(1.9, 2, -1.7); this.scene.add(this.bulbs, street, street.target, rim);
     this.burst.castShadow = true; this.burst.shadow.mapSize.set(1024, 1024); const sc = this.burst.shadow.camera; sc.left = sc.bottom = -3.2; sc.right = sc.top = 3.2; sc.far = 30; this.burst.shadow.bias = -0.0006; this.burst.shadow.normalBias = 0.02; this.burst.shadow.autoUpdate = false; this.burst.shadow.needsUpdate = true; this.scene.add(this.burst, this.burst.target); this.burst.target.position.set(0, 0.9, 0);
     this.sparks.points.position.set(0, 9, -14); this.scene.add(this.sparks.points);
     this.composer = new EffectComposer(this.renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: o.low ? 0 : 4 })); this.composer.addPass(new RenderPass(this.scene, this.camera)); this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.42, 0.7, 0.8); this.bloom.enabled = !this.lowered; this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass());
     this.camera.position.set(...VIEWS.mailbox.p); this.setLetters(o.letters); this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(canvas.parentElement!); this.resize();
     // Getting the shaders ready can take a weak phone seconds. Let it happen in the background, so the page keeps answering, and start drawing after.
-    this.renderer.debug.checkShaderErrors = false; this.renderer.setRenderTarget(this.composer.renderTarget1); const warm = this.renderer.compileAsync(this.scene, this.camera); this.renderer.setRenderTarget(null);
-    this.whenReady = Promise.race([warm, new Promise((ok) => setTimeout(ok, 6000))]).catch(() => {}).then(() => { this.ready = true; if (this.active) this.loop(performance.now()); });
+    this.renderer.debug.checkShaderErrors = false; const warm = async () => {
+      await breath(); if (this.gone) return; const pm = new THREE.PMREMGenerator(this.renderer); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.05).texture; this.scene.environmentIntensity = 0.075; pm.dispose();
+      await breath(); if (this.gone) return; this.renderer.setRenderTarget(this.composer.renderTarget1); const all = this.renderer.compileAsync(this.scene, this.camera); this.renderer.setRenderTarget(null); await all;
+    };
+    this.whenReady = Promise.race([warm(), new Promise((ok) => setTimeout(ok, 6000))]).catch(() => {}).then(() => { if (this.gone) return; this.ready = true; if (this.active) this.loop(performance.now()); });
   }
   /** The same rooftop, on the next page: hang it there, clean up after the last one, and put this mailbox on it. */
   move(host: HTMLElement, o: { name: string; color: string; letters: Letter[] }) {
     const u = this.sparks.uniforms; this.ro.disconnect(); host.append(this.canvas); this.ro.observe(host); this.stop(); this.onFrame = undefined; gsap.killTweensOf([u.uMix, u.uAlpha, this.camera.position, this.look, this.box.door.rotation, this.box.flag.rotation, this.bundle.scale]); u.uAlpha.value = 0;
     this.setName(o.name); this.setColor(o.color); this.untie(); this.setLetters(o.letters); this.beforeShow(); this.resize(); this.setActive(true);
   }
-  private reduced: boolean; private ready = false;
+  private reduced: boolean; private ready = false; private gone = false;
   resize() { const p = this.canvas.parentElement; if (!p) return; const w = p.clientWidth || 1, h = p.clientHeight || 1; this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(w, h, false); this.composer.setPixelRatio(this.dpr); this.composer.setSize(w, h); this.camera.aspect = w / h; this.camera.fov = w / h < 0.5 ? 45 : 42; this.camera.updateProjectionMatrix(); const px = (h * this.dpr) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)); this.fw.uniforms.uPx.value = px; this.sparks.uniforms.uPx.value = px; }
   setName(n: string) { this.box.paint(n || ' '); } setColor(c: string) { this.box.setColor(c); }
   setLetters(ls: Letter[]) {
@@ -132,5 +138,5 @@ export class Night {
     // Shadows are a second and third drawing of everything. So the street lamp and the fireworks take turns, and a firework only casts one while you'd notice it.
     this.tock ^= 1; if (this.tock) this.street.shadow.needsUpdate = true; else if (sum > 0.04) this.burst.shadow.needsUpdate = true; this.composer.render(dt); this.onFrame?.(this.canvas);
   }
-  dispose() { this.active = false; cancelAnimationFrame(this.raf); this.stop(); gsap.killTweensOf([this.camera.position, this.look]); this.ro.disconnect(); this.scene.traverse((x) => { const m = x as THREE.Mesh; m.geometry?.dispose(); for (const t of [m.material ?? []].flat()) { for (const v of Object.values(t)) if (v instanceof THREE.Texture) v.dispose(); t.dispose(); } }); this.scene.environment?.dispose(); this.composer.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); /* phones allow only a few of these at once */ }
+  dispose() { this.gone = true; this.active = false; cancelAnimationFrame(this.raf); this.stop(); gsap.killTweensOf([this.camera.position, this.look]); this.ro.disconnect(); this.scene.traverse((x) => { const m = x as THREE.Mesh; m.geometry?.dispose(); for (const t of [m.material ?? []].flat()) { for (const v of Object.values(t)) if (v instanceof THREE.Texture) v.dispose(); t.dispose(); } }); this.scene.environment?.dispose(); this.composer.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); /* phones allow only a few of these at once */ }
 }

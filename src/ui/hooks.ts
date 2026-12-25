@@ -21,8 +21,8 @@ export function useNight(first?: { name: string; letters: Letter[] }) {
     let mine: Night | undefined, dead = false; clearTimeout(closing); const s = useStore.getState(), o = { name: first?.name ?? s.owner, color: s.color, letters: first?.letters ?? s.letters };
     const take = (n: Night) => { mine = n; n.fw.onBang = (k, p, x, sh) => { if (n.active) bang(k, p, x, sh); }; n.onLand = () => sfx('land', { gain: 0.5 }); setNight(n); void n.whenReady.then(() => { if (!dead) setLit(true); }); }, flat = () => { setNight('flat'); setLit(true); };
     if (roof === 'flat') flat(); else if (roof) { roof.move(ref.current!, o); take(roof); }
-    else void Promise.all([code(), loadFonts()]).then(([m]) => { if (dead || !ref.current) return; const c = document.createElement('canvas'); ref.current.append(c);
-      try { const n = (roof = new m.Night(c, { ...o, reduced: reducedMotion() })); c.addEventListener('webglcontextlost', () => { if (roof === n && !n.active) takeDown(); }); take(n); } catch (e) { console.warn('3D unavailable', e); roof = 'flat'; flat(); } }).catch(() => { if (!dead) flat(); }); // no signal: the words still work
+    else void Promise.all([code(), loadFonts()]).then(async ([m]) => { if (dead || !ref.current) return; const c = document.createElement('canvas'); ref.current.append(c);
+      try { const n = await m.Night.make(c, { ...o, reduced: reducedMotion() }, () => !dead); if (!n) return c.remove(); roof = n; c.addEventListener('webglcontextlost', () => { if (roof === n && !n.active) takeDown(); }); take(n); } catch (e) { console.warn('3D unavailable', e); roof = 'flat'; flat(); } }).catch(() => { if (!dead) flat(); }); // no signal: the words still work
     return () => { dead = true; if (!mine) return; mine.stop(); mine.setActive(false); mine.onFrame = mine.onLand = undefined; closing = setTimeout(takeDown, 60000); };
   }, []); // eslint-disable-line
   return [ref, night, lit] as const;
