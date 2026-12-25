@@ -1,5 +1,5 @@
 'use client';
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { grainTile, loadFonts } from '../lib/draw'; import type { Night } from '../three/night'; import { useStore } from '../lib/store'; import { bang, pauseAll, setSound, sfx, unlock } from '../lib/sound'; import type { Letter } from '../lib/types';
 export type Route = 'home' | 'mailbox' | 'write' | 'peek' | 'to';
 export const Go = createContext<(r: Route) => void>(() => {}); export const useGo = () => useContext(Go);
@@ -17,7 +17,7 @@ const code = () => import('../three/night'); if (typeof window !== 'undefined' &
 /** Mounts the rooftop in a box. Gives null until it exists, or 'flat' when this device has no WebGL; then whether it can be seen yet. `first` replaces the store's name and letters. */
 export function useNight(first?: { name: string; letters: Letter[] }) {
   const ref = useRef<HTMLDivElement>(null), [night, setNight] = useState<Night | 'flat' | null>(null), [lit, setLit] = useState(() => roof !== null);
-  useEffect(() => {
+  useLayoutEffect(() => { // before the page is painted, so the mailbox never blinks between pages
     let mine: Night | undefined, dead = false; clearTimeout(closing); const s = useStore.getState(), o = { name: first?.name ?? s.owner, color: s.color, letters: first?.letters ?? s.letters };
     const take = (n: Night) => { mine = n; n.fw.onBang = (k, p, x, sh) => { if (n.active) bang(k, p, x, sh); }; n.onLand = () => sfx('land', { gain: 0.5 }); setNight(n); void n.whenReady.then(() => { if (!dead) setLit(true); }); }, flat = () => { setNight('flat'); setLit(true); };
     if (roof === 'flat') flat(); else if (roof) { roof.move(ref.current!, o); take(roof); }
