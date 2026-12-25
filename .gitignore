@@ -5,3 +5,5 @@ preview/dist
 *.tsbuildinfo
 .env*
 !.env.example
+supabase/.temp
+.vercel
