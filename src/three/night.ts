@@ -18,12 +18,14 @@ export type View = 'mailbox' | 'close' | 'sky' | 'setup' | 'stack';
 const VIEWS: Record<View, { p: [number, number, number]; t: [number, number, number] }> = {
   mailbox: { p: [0.7, 1.86, 5.0], t: [0.02, 0.98, 0] }, setup: { p: [0.75, 1.5, 3.7], t: [0, 0.98, 0] }, close: { p: [0.45, 1.42, 2.75], t: [0, 1.38, 0] }, sky: { p: [0.2, 1.15, 6.6], t: [0, 3.55, 0] }, stack: { p: [0.62, 1.3, 2.5], t: [CRATE.x, 0.19, CRATE.z - 0.05] },
 };
+/** This many envelopes fly, oldest first. With more, every other letter still goes off in its own colour. */
+const FLY = 12;
 interface Item { sheet: Sheet; letter: Letter; home: THREE.Vector3; rot: THREE.Euler }
 export class Night {
   /** Resolves when the first picture can be drawn. */
   whenReady: Promise<void>; private pivot?: THREE.Group;
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(42, 1, 0.05, 400); fw: Fireworks; sparks = new SparkText();
-  private renderer: THREE.WebGLRenderer; private composer: EffectComposer; private bloom: UnrealBloomPass; private sky = makeSky(); private city = makeCity(); private box: ReturnType<typeof makeMailbox>; private items: Item[] = []; private bundle = new THREE.Group(); private parol = makeParol(); onLand?: () => void; private burst = new THREE.DirectionalLight(0xffffff, 0);
+  private renderer: THREE.WebGLRenderer; private composer: EffectComposer; private bloom: UnrealBloomPass; private sky = makeSky(); private city = makeCity(); private box: ReturnType<typeof makeMailbox>; private items: Item[] = []; private rest: string[] = []; private bundle = new THREE.Group(); private parol = makeParol(); onLand?: () => void; private burst = new THREE.DirectionalLight(0xffffff, 0);
   private look = new THREE.Vector3(...VIEWS.mailbox.t); private last = 0; private raf = 0; private tl?: gsap.core.Timeline; private amb = 0; private nextAmb = 0; private pace = 16; private settle = 0; private tock = 0; private street!: THREE.SpotLight; private dpr: number; private lowered = false; private ro: ResizeObserver; active = true; onFrame?: (c: HTMLCanvasElement) => void; private bulbs = new THREE.PointLight(0xffa45a, 2.6, 7, 1.8);
   /** Builds the rooftop a piece at a time, so a slow phone never freezes on it. */
   static async make(canvas: HTMLCanvasElement, o: { name: string; color: string; letters: Letter[]; reduced?: boolean; low?: boolean }, wanted: () => boolean) { await breath(); const roof = makeRoof(); await breath(); const box = makeMailbox(o.color, o.name); await breath(); return wanted() ? new Night(canvas, { ...o, roof, box }) : null; }
@@ -53,7 +55,7 @@ export class Night {
   resize() { const p = this.canvas.parentElement; if (!p) return; const w = p.clientWidth || 1, h = p.clientHeight || 1; this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(w, h, false); this.composer.setPixelRatio(this.dpr); this.composer.setSize(w, h); this.camera.aspect = w / h; this.camera.fov = w / h < 0.5 ? 45 : 42; this.camera.updateProjectionMatrix(); const px = (h * this.dpr) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)); this.fw.uniforms.uPx.value = px; this.sparks.uniforms.uPx.value = px; }
   setName(n: string) { this.box.paint(n || ' '); } setColor(c: string) { this.box.setColor(c); }
   setLetters(ls: Letter[]) {
-    for (const i of this.items) { this.scene.remove(i.sheet.mesh); i.sheet.mesh.geometry.dispose(); i.sheet.mat.map?.dispose(); i.sheet.mat.dispose(); } const show = ls.slice(-14);
+    for (const i of this.items) { this.scene.remove(i.sheet.mesh); i.sheet.mesh.geometry.dispose(); i.sheet.mat.map?.dispose(); i.sheet.mat.dispose(); } const show = ls.slice(0, FLY); this.rest = ls.slice(FLY).map((l) => l.style.color);
     this.items = show.map((letter, i) => { const mk = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }; const sheet = makeSheet(mk(drawFront(letter.style, letter.to, letter.from, false, letter.hand, letter.ink)), mk(drawBack(letter.style))); this.scene.add(sheet.mesh);
       const k = Math.sin(i * 12.9) * 0.5 + 0.5, k2 = Math.sin(i * 7.7 + 2) * 0.5 + 0.5; // drifts of post around the foot of the box
       const spots = [[-0.46, 0.5, 0.35, 0], [0.34, 0.98, -0.22, 1], [-0.3, 1.0, 0.3, 0], [0.47, 1.05, 0.34, 1], [-0.62, 0.8, 0.9, 0], [0.42, 1.0, -0.06, 1]], s = spots[i % 6], home = new THREE.Vector3(s[0] + (i > 5 ? k - 0.5 : 0) * 0.3, (s[3] ? CRATE.y : 0) + 0.012 + Math.floor(i / 6) * 0.012 + i * 0.003, s[1] + (i > 5 ? k2 - 0.5 : 0) * 0.2), rot = new THREE.Euler(-Math.PI / 2, 0, s[2]); return { sheet, letter, home, rot }; }); this.restore();
@@ -89,10 +91,15 @@ export class Night {
       tl.to(f, { u: 1, duration: fly, ease: 'none', onUpdate: () => { if (!ride) return; ride(f.u, a); ride(Math.min(1, f.u + 0.02), b); m.position.copy(a); dir.subVectors(b, a); if (dir.lengthSq() > 1e-6) m.quaternion.setFromUnitVectors(up, dir.normalize()); }, onComplete: () => { m.visible = false; } }, t1 + 0.95);
       tl.call(() => this.fw.burst(to, it.letter.shell, it.letter.style.color, 3.9), [], t1 + 0.95 + fly);
     });
-    const end = 4.0 + (n - 1) * (n > 8 ? 0.42 : 0.72) + 2.3;
+    const own = 4.0 + (n - 1) * (n > 8 ? 0.42 : 0.72) + 2.3, many = this.rest.length, all = this.restSeconds(), every = Math.ceil(many / Math.max(1, all * 5)), end = own + all;
+    this.rest.forEach((hex, i) => tl.call(() => { const p = this.skyPoint(i + n, 99); p.y += Math.sin(i * 4.3) * 1.4; this.fw.pop(p, hex, many > 60 ? 2 + (i % 3) * 0.3 : 2.7, i % every === 0); }, [], own - 0.2 + (i / many) * all));
     this.items.slice(0, 5).forEach((it, i) => tl.call(() => { const p = this.skyPoint(i * 2 + 1, 9); this.fw.burst(p, i % 3 === 2 ? 'willow' : it.letter.shell, it.letter.style.color, 3.1); }, [], end + 0.75 + i * 0.3));
     tl.call(cb.headline, [], end + 1.5); tl.call(() => { this.ambient(0.6); cb.done(); }, [], end + 5.2);
   }
+  /** Time for the letters that don't fly as envelopes: quick, but never a blur. */
+  private restSeconds() { const r = this.rest.length; return r ? Math.min(15, 1 + r * 0.3) : 0; }
+  /** How long playShow() takes. */
+  get showSeconds() { const n = this.items.length; return 4 + (n - 1) * (n > 8 ? 0.42 : 0.72) + 2.3 + this.restSeconds() + 5.2; }
   private untie() { for (const i of this.items) if (i.sheet.mesh.parent !== this.scene) this.scene.add(i.sheet.mesh); this.scene.add(this.bundle); this.pivot?.removeFromParent(); this.pivot = undefined; this.bundle.clear(); this.bundle.position.set(0, 0, 0); this.bundle.rotation.set(0, 0, 0); this.bundle.scale.setScalar(1); this.bundle.visible = true; }
   /** After the last firework: the spent kwitis drift down, unroll back into letters and settle in one pile, oldest on top. */
   gather(done: () => void) {

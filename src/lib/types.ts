@@ -14,6 +14,7 @@ export interface Letter {
   doodle?: string;
   photo?: string; caption?: string; intro: string; slides: Slide[]; voice?: string; voiceSeconds?: number;
   closing: string; style: EnvelopeStyle; shell: Shell; receivedAt: string; self?: boolean; sample?: boolean;
+  /** The inside has arrived from the server. */ full?: boolean; /** …but one of its photos, or the voice note, didn't. */ missing?: boolean;
 }
 export const SHELLS: Shell[] = ['peony', 'chrysanthemum', 'willow', 'palm', 'ring', 'crackle'];
 export const HANDS: Record<Hand, { name: string; family: string; size: number }> = {

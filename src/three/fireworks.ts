@@ -78,6 +78,8 @@ export class Fireworks {
     if (shell === 'crackle') { this.stars(pos, sphere(n(130), radius), { ...base, kind: 1, life: 2.7, end: new THREE.Color(1, 0.9, 0.7), size: 0.14, tail: 9 }); const ds = sphere(n(150), radius * 1.02, 0.2); const s = this.pts.reserve(ds.length); ds.forEach((d, i) => this.pts.put(s + i, pos, d.multiplyScalar(1.7), GOLD, new THREE.Color(1, 0.9, 0.7), t, 2.9 + Math.random() * 0.4, 1.7, 1.5, Math.random() * 0.5, 0.11, 1, 1)); }
     this.flash(pos, c, shell === 'willow' ? 0.8 : 1, t); this.smoke(pos, radius, delay); this.onBang?.('burst', radius / 3.6, pos.x / 8, shell);
   }
+  /** A small one, for when hundreds go off together: one letter, one spark of its own colour. */
+  pop(pos: THREE.Vector3, hex: string, radius: number, loud: boolean) { const c = burn(hex); this.stars(pos, fib(Math.round(64 * this.detail)).map((d) => d.multiplyScalar(radius * (0.93 + Math.random() * 0.14))), { color: c, end: EMBER, birth: this.time, life: 1.9, drag: 1.7, grav: 1.5, tail: 6, step: 0.03, size: 0.13 }); this.flash(pos, c, 0.45); if (loud) this.onBang?.('burst', 0.62, pos.x / 8); }
   /** Rising kwitis: a dense shower of embers shed along the climb. Returns the path so the paper tube can ride it. */
   rocket(from: THREE.Vector3, to: THREE.Vector3, dur: number) {
     const t0 = this.time, seed = Math.random() * 9, path = (u: number, out = new THREE.Vector3()) => { const e = 1 - Math.pow(1 - u, 1.65); out.lerpVectors(from, to, e); out.x += Math.sin(u * 13 + seed) * 0.1 * u; return out; };

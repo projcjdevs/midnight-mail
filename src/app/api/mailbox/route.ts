@@ -1,5 +1,6 @@
 import { db, mailboxId, ownerMailbox } from '@/lib/server/db'; import { auth, owner } from '@/lib/server/session'; import { body, fail, json, route } from '@/lib/server/api'; import { mailboxName, makeSlug, paint, timezone, tooEarly } from '@/lib/server/checks'; import { YEAR } from '@/lib/mailbox';
-export const GET = route(async () => { const me = await owner(); if (!me) return fail('signed_out', 401); const m = await ownerMailbox(me); return m ? json(m) : fail('no_mailbox', 404); });
+const practice = (r: Request) => new URL(r.url).searchParams.has('rehearsal');
+export const GET = route(async (r) => { const me = await owner(); if (!me) return fail('signed_out', 401); const m = await ownerMailbox(me, practice(r)); return m ? json(m) : fail(practice(r) ? 'no_rehearsal' : 'no_mailbox', 404); });
 /** Puts it up. One per person per year, so asking twice gives back the first one. */
 export const POST = route(async (r) => {
   const me = await owner(); if (!me) return fail('signed_out', 401); const had = await ownerMailbox(me); if (had) return json({ ...had, existing: true });
@@ -19,7 +20,7 @@ export const PATCH = route(async (r) => {
   for (const [k, col] of [['showCount', 'show_count'], ['accepting', 'accepting'], ['later', 'later']]) if (k in b) p[col] = typeof b[k] === 'boolean' ? b[k] : null;
   if ('show' in b) p.show_state = ['waiting', 'playing', 'seen'].includes(b.show as string) ? b.show : null;
   if (!Object.keys(p).length || Object.values(p).includes(null)) return fail('bad_request', 400);
-  const id = await mailboxId(me); if (!id) return fail('no_mailbox', 404); const { error } = await db().from('mailboxes').update(p).eq('id', id).eq('owner_id', me); if (error) throw error; return json({ ok: true });
+  const id = await mailboxId(me, practice(r)); if (!id) return fail('no_mailbox', 404); const { error } = await db().from('mailboxes').update(p).eq('id', id).eq('owner_id', me); if (error) throw error; return json({ ok: true });
 });
 /** Takes everything down: files first (deleting rows doesn't delete files), then the account, which removes the mailbox and every letter in it. */
 export const DELETE = route(async () => {

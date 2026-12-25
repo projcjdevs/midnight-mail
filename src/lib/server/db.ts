@@ -16,10 +16,12 @@ export const publicMailbox = cache(async (slug: string): Promise<PublicMailbox |
   if (!SLUG.test(slug)) return null;
   const { data, error } = await db().rpc('public_mailbox', { p_slug: slug }); if (error) throw error; if (!data) return null; const { id: _, ...seen } = data as PublicMailbox & { id: string }; return seen; // our own number for it is nobody's business
 });
-export async function mailboxId(owner: string): Promise<string | null> {
+/** `rehearsal`: the newest one made by `npm run rehearse`, instead of the real one. */
+export async function mailboxId(owner: string, rehearsal = false): Promise<string | null> {
+  if (rehearsal) { const { data, error } = await db().from('mailboxes').select('id').eq('owner_id', owner).eq('is_test', true).order('created_at', { ascending: false }).limit(1); if (error) throw error; return data[0]?.id ?? null; }
   const { data, error } = await db().from('mailboxes').select('id').eq('owner_id', owner).eq('year', YEAR).eq('is_test', false).maybeSingle(); if (error) throw error; return data?.id ?? null;
 }
-export async function ownerMailbox(owner: string): Promise<OwnerMailbox | null> {
-  const id = await mailboxId(owner); if (!id) return null;
+export async function ownerMailbox(owner: string, rehearsal = false): Promise<OwnerMailbox | null> {
+  const id = await mailboxId(owner, rehearsal); if (!id) return null;
   const { data, error } = await db().rpc('owner_mailbox', { p_owner: owner, p_mailbox: id }); if (error) throw error; return data as OwnerMailbox | null;
 }

@@ -40,13 +40,13 @@ Slug: the name plus 5 random characters, like `ana-7k2fq`, with no look-alike le
 | Route | Uses |
 |---|---|
 | `POST /api/mailbox`, `PATCH`, `DELETE` | make, change (name, colour, count, accepting, show state), delete everything |
-| `GET /api/mailbox` | `owner_mailbox()` |
+| `GET /api/mailbox` | `owner_mailbox()`. `?rehearsal` (here and on `PATCH`) means your practice mailbox instead of the real one |
 | `GET /api/session/google`, `POST` | off to Google; back again, trading its token for our own HttpOnly cookie |
 | `GET /api/session`, `DELETE` | first name of whoever is signed in; sign out |
 | the `/to/[slug]` page itself | `public_mailbox()`, on the server, so no extra request |
 | `POST /api/to/[slug]/media` | makes `media` rows and one-time upload links, up to 6 files at once. 90 requests an hour per address, 60 unsent files per mailbox |
 | `POST /api/to/[slug]/letters` | rebuilds the letter from known fields, checks its files really arrived, then `drop_letter()` |
-| `GET /api/letters/[id]` | `read_letter()`, then short-lived links for its photo and voice |
+| `POST /api/letters/[id]` | `read_letter()`, then links for its photos and voice that die after 2 minutes. `{open:true}` marks it opened, `{words:false}` sends nothing back. Before midnight: 423 and the time left, nothing else. A POST, so no other site or link preview can open a letter |
 | `POST /api/letters/[id]/hide` | `hide_letter()`, with an optional report |
 | `GET /api/cron/daily` | Once a day: delete uploads never sent, clear old rate counts, note storage used. Also keeps the free database from being paused |
 
@@ -60,7 +60,8 @@ Everyone in the Philippines hits 12:00 in the same second, on a free database.
 
 ## Lots of letters
 - Up to 300 letters per mailbox. Covers are small, so the whole pile loads at once. Album images are drawn only when scrolled near.
-- **Known bug:** `Night.setLetters` keeps only the newest 14, so with 15 or more the first letter isn't on top and the "20 letters, 20 fireworks" line isn't true. Fix: the oldest 12 fly as envelopes, every other letter still goes off in its own colour in the finale, and the oldest letter ends on top.
+- In the show the oldest 12 fly as envelopes, every other letter goes off in its own colour in the finale, and the oldest letter ends on top. So "40 letters, 40 fireworks" is true.
+- Letters are read into the page's memory only, never the phone's storage. Closing the page forgets them.
 - Sending: `client_key` is made once per letter, so a retry on bad signal never sends twice. The draft is kept until the server says "sent".
 - "Write to someone else" keeps the sender's name, handwriting and envelope.
 

@@ -35,11 +35,12 @@ Built on Dec 25. The owner sent a real letter to themselves and saw it in the pi
 - **Done when:** three friends send letters with a photo and a voice note, one of them from inside Messenger
 
 ## 3. Midnight (Mon 28)
-- [ ] Opening a letter is a POST from our own page and checks the session is still signed in (`owner(true)`)
-- [ ] Reading goes through `read_letter()`; opened status follows you to another device
-- [ ] Countdown on server time, show from envelopes already loaded, resume and "keep for later" saved
-- [ ] Fix the 14-letter limit in the show
-- [ ] `npm run rehearse`: makes a test mailbox with 40 letters that opens in 3 minutes
+Built on Dec 26 and rehearsed in two browsers on the laptop, one with its internet cut at 10 seconds. The rehearsal on two real phones is still to do.
+- [x] Opening a letter is a POST from our own page and checks the session is still signed in (`owner(true)`)
+- [x] Reading goes through `read_letter()`; opened status follows you to another device
+- [x] Countdown on server time, show from envelopes already loaded, resume and "keep for later" saved
+- [x] Fix the 14-letter limit in the show
+- [x] `npm run rehearse`: makes a test mailbox with 40 letters that opens in 3 minutes
 - [ ] Google app set to In production; sign in with an account that isn't yours
 - **Done when:** a full rehearsal works on two phones, one with the internet cut at 10 seconds to go. Then **share with friends**
 

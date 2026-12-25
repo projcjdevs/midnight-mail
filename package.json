@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "preview": "node preview/build.mjs"
+    "preview": "node preview/build.mjs",
+    "rehearse": "node --env-file=.env.local scripts/rehearse.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

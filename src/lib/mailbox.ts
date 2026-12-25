@@ -5,7 +5,7 @@ export const NAME_MAX = 12, YEAR = 2027;
 export type ShowState = 'waiting' | 'playing' | 'seen';
 /** The outside of an envelope, as `owner_mailbox()` returns it. */
 export interface Cover { id: string; from: string; hand: Hand; ink: string; style: EnvelopeStyle; shell: Letter['shell']; self?: boolean; receivedAt: string; openedAt?: string | null }
-export interface OwnerMailbox { id: string; slug: string; name: string; color: string; showCount: boolean; accepting: boolean; opensAt: string; now: string; show: ShowState; later: boolean; letters: Cover[] }
+export interface OwnerMailbox { id: string; slug: string; name: string; color: string; showCount: boolean; accepting: boolean; opensAt: string; now: string; show: ShowState; later: boolean; isTest: boolean; letters: Cover[] }
 export interface PublicMailbox { slug: string; name: string; color: string; accepting: boolean; opensAt: string; now: string; count: number | null; pile: EnvelopeStyle[] }
 /** An envelope with nothing in it yet: the inside only ever arrives from /api/letters/[id], after midnight. */
 const sealed = (c: Omit<Cover, 'receivedAt'> & { receivedAt?: string }, to: string): Letter => ({ id: c.id, from: String(c.from ?? '').slice(0, 72), to, hand: safeHand(c.hand), ink: hex(c.ink, '#2438A6'), style: safeStyle(c.style), shell: safeShell(c.shell), self: c.self || undefined, receivedAt: c.receivedAt ?? '', greeting: '', message: '', signoff: '', intro: '', closing: '', slides: [] });
