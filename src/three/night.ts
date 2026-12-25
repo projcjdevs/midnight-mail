@@ -18,6 +18,8 @@ const VIEWS: Record<View, { p: [number, number, number]; t: [number, number, num
 };
 interface Item { sheet: Sheet; letter: Letter; home: THREE.Vector3; rot: THREE.Euler }
 export class Night {
+  /** Resolves when the first picture can be drawn. */
+  whenReady: Promise<void>; private pivot?: THREE.Group;
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(42, 1, 0.05, 400); fw: Fireworks; sparks = new SparkText();
   private renderer: THREE.WebGLRenderer; private composer: EffectComposer; private bloom: UnrealBloomPass; private sky = makeSky(); private city = makeCity(); private box: ReturnType<typeof makeMailbox>; private items: Item[] = []; private bundle = new THREE.Group(); private parol = makeParol(); onLand?: () => void; private burst = new THREE.DirectionalLight(0xffffff, 0);
   private look = new THREE.Vector3(...VIEWS.mailbox.t); private last = 0; private raf = 0; private tl?: gsap.core.Timeline; private amb = 0; private nextAmb = 0; private pace = 16; private settle = 0; private tock = 0; private street!: THREE.SpotLight; private dpr: number; private lowered = false; private ro: ResizeObserver; active = true; onFrame?: (c: HTMLCanvasElement) => void; private bulbs = new THREE.PointLight(0xffa45a, 2.6, 7, 1.8);
@@ -34,7 +36,12 @@ export class Night {
     this.camera.position.set(...VIEWS.mailbox.p); this.setLetters(o.letters); this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(canvas.parentElement!); this.resize();
     // Getting the shaders ready can take a weak phone seconds. Let it happen in the background, so the page keeps answering, and start drawing after.
     this.renderer.debug.checkShaderErrors = false; this.renderer.setRenderTarget(this.composer.renderTarget1); const warm = this.renderer.compileAsync(this.scene, this.camera); this.renderer.setRenderTarget(null);
-    void Promise.race([warm, new Promise((ok) => setTimeout(ok, 6000))]).catch(() => {}).then(() => { this.ready = true; if (this.active) this.loop(performance.now()); });
+    this.whenReady = Promise.race([warm, new Promise((ok) => setTimeout(ok, 6000))]).catch(() => {}).then(() => { this.ready = true; if (this.active) this.loop(performance.now()); });
+  }
+  /** The same rooftop, on the next page: hang it there, clean up after the last one, and put this mailbox on it. */
+  move(host: HTMLElement, o: { name: string; color: string; letters: Letter[] }) {
+    const u = this.sparks.uniforms; this.ro.disconnect(); host.append(this.canvas); this.ro.observe(host); this.stop(); this.onFrame = undefined; gsap.killTweensOf([u.uMix, u.uAlpha, this.camera.position, this.look, this.box.door.rotation, this.box.flag.rotation, this.bundle.scale]); u.uAlpha.value = 0;
+    this.setName(o.name); this.setColor(o.color); this.untie(); this.setLetters(o.letters); this.beforeShow(); this.resize(); this.setActive(true);
   }
   private reduced: boolean; private ready = false;
   resize() { const p = this.canvas.parentElement; if (!p) return; const w = p.clientWidth || 1, h = p.clientHeight || 1; this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(w, h, false); this.composer.setPixelRatio(this.dpr); this.composer.setSize(w, h); this.camera.aspect = w / h; this.camera.fov = w / h < 0.5 ? 45 : 42; this.camera.updateProjectionMatrix(); const px = (h * this.dpr) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)); this.fw.uniforms.uPx.value = px; this.sparks.uniforms.uPx.value = px; }
@@ -80,7 +87,7 @@ export class Night {
     this.items.slice(0, 5).forEach((it, i) => tl.call(() => { const p = this.skyPoint(i * 2 + 1, 9); this.fw.burst(p, i % 3 === 2 ? 'willow' : it.letter.shell, it.letter.style.color, 3.1); }, [], end + 0.75 + i * 0.3));
     tl.call(cb.headline, [], end + 1.5); tl.call(() => { this.ambient(0.6); cb.done(); }, [], end + 5.2);
   }
-  private untie() { for (const i of this.items) if (i.sheet.mesh.parent !== this.scene) this.scene.add(i.sheet.mesh); this.bundle.clear(); this.bundle.position.set(0, 0, 0); this.bundle.rotation.set(0, 0, 0); this.bundle.scale.setScalar(1); this.bundle.visible = true; }
+  private untie() { for (const i of this.items) if (i.sheet.mesh.parent !== this.scene) this.scene.add(i.sheet.mesh); this.scene.add(this.bundle); this.pivot?.removeFromParent(); this.pivot = undefined; this.bundle.clear(); this.bundle.position.set(0, 0, 0); this.bundle.rotation.set(0, 0, 0); this.bundle.scale.setScalar(1); this.bundle.visible = true; }
   /** After the last firework: the spent kwitis drift down, unroll back into letters and settle in one pile, oldest on top. */
   gather(done: () => void) {
     this.stop(); this.untie(); const n = this.items.length, tl = (this.tl = gsap.timeline()), T = 0.011, top = CRATE.y + 0.006; this.ambient(0.35);
@@ -101,8 +108,8 @@ export class Night {
   untieAndOpen(done: () => void) { const tw = this.bundle.getObjectByName('twine'), m = this.items.find((i) => i.letter)?.sheet.mesh; if (this.reduced || !m) return done(); if (tw) tw.children.forEach((c, i) => gsap.to(c.scale, { x: 0.001, z: 0.001, duration: 0.3, delay: (5 - i) * 0.03, ease: 'power2.in' })); this.scene.attach(m); const f = this.camera.position.clone().lerp(this.look, 0.42); gsap.to(m.position, { x: f.x, y: f.y, z: f.z, duration: 0.75, delay: 0.25, ease: 'power2.inOut' }); gsap.to(m.rotation, { x: -0.72, y: 0.1, z: 0, duration: 0.75, delay: 0.25, ease: 'power2.inOut', onComplete: done }); }
   /** Keep them for later: the whole bundle goes back in the box and the door shuts. */
   tuck(done: () => void) {
-    if (this.reduced) { this.bundle.visible = false; this.box.door.rotation.x = 0; this.view('sky', 0); return done(); } const o = new THREE.Vector3(CRATE.x, CRATE.y, CRATE.z), p = new THREE.Vector3(0, BOX.h * 0.14, -0.35).applyMatrix4(this.box.group.matrixWorld).sub(o), f = new THREE.Vector3(0, BOX.h * 0.4, 0.62).applyMatrix4(this.box.group.matrixWorld).sub(o), path = new THREE.CatmullRomCurve3([new THREE.Vector3(), new THREE.Vector3(f.x * 0.3, 0.62, 0.25), f, p]), k = { v: 0 }; const pivot = new THREE.Group(); pivot.position.copy(o); this.scene.add(pivot); pivot.attach(this.bundle);
-    this.view('close', 1.3); gsap.timeline().to(k, { v: 1, duration: 1.7, ease: 'power2.inOut', onUpdate: () => { pivot.position.copy(path.getPoint(k.v)).add(o); pivot.rotation.y = 0.58 * Math.min(1, k.v * 1.6); } }, 0.15).call(() => { this.onLand?.(); this.bundle.visible = false; this.scene.attach(this.bundle); this.scene.remove(pivot); }).to(this.box.door.rotation, { x: 0, duration: 0.55, ease: 'bounce.out' }).to(this.box.flag.rotation, { x: 0, duration: 0.4, ease: 'back.out(2)' }, '-=.15').call(() => { this.view('sky', 2.6); this.ambient(1); done(); }, [], '+=.35');
+    if (this.reduced) { this.bundle.visible = false; this.box.door.rotation.x = 0; this.view('sky', 0); return done(); } const o = new THREE.Vector3(CRATE.x, CRATE.y, CRATE.z), p = new THREE.Vector3(0, BOX.h * 0.14, -0.35).applyMatrix4(this.box.group.matrixWorld).sub(o), f = new THREE.Vector3(0, BOX.h * 0.4, 0.62).applyMatrix4(this.box.group.matrixWorld).sub(o), path = new THREE.CatmullRomCurve3([new THREE.Vector3(), new THREE.Vector3(f.x * 0.3, 0.62, 0.25), f, p]), k = { v: 0 }; const pivot = (this.pivot = new THREE.Group()); pivot.position.copy(o); this.scene.add(pivot); pivot.attach(this.bundle);
+    this.view('close', 1.3); this.tl = gsap.timeline(); this.tl.to(k, { v: 1, duration: 1.7, ease: 'power2.inOut', onUpdate: () => { pivot.position.copy(path.getPoint(k.v)).add(o); pivot.rotation.y = 0.58 * Math.min(1, k.v * 1.6); } }, 0.15).call(() => { this.onLand?.(); this.bundle.visible = false; this.scene.attach(this.bundle); this.scene.remove(pivot); }).to(this.box.door.rotation, { x: 0, duration: 0.55, ease: 'bounce.out' }).to(this.box.flag.rotation, { x: 0, duration: 0.4, ease: 'back.out(2)' }, '-=.15').call(() => { this.view('sky', 2.6); this.ambient(1); done(); }, [], '+=.35');
   }
   /** Leave the show: door open, letters gone, camera on the sky. */
   afterShow() { this.stop(); this.untie(); this.items.forEach((i) => (i.sheet.mesh.visible = false)); this.box.door.rotation.x = 1.95; this.box.flag.rotation.x = -Math.PI / 2; this.view('sky', 0); }

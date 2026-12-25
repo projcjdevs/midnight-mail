@@ -9,11 +9,23 @@ export function useAtmosphere() {
   const sound = useStore((s) => s.sound); useEffect(() => setSound(sound), [sound]);
   useEffect(() => { document.documentElement.style.setProperty('--grain', `url(${grainTile().toDataURL('image/webp', 0.8)})`); void loadFonts(); const taps = ['pointerup', 'touchend', 'click', 'keydown']; for (const e of taps) addEventListener(e, unlock, { passive: true }); const v = () => pauseAll(document.hidden); document.addEventListener('visibilitychange', v); return () => { for (const e of taps) removeEventListener(e, unlock); document.removeEventListener('visibilitychange', v); }; }, []);
 }
-/** Mounts the rooftop. Returns null until it is ready, or 'flat' when this device has no WebGL. `first` replaces the store's name and letters for the very first frame. */
+/** There is one rooftop, and it moves from page to page: building it takes a phone seconds. Paused while no page shows it, and taken down for good after a minute of that. */
+let roof: Night | 'flat' | null = null, closing: ReturnType<typeof setTimeout> | undefined;
+const takeDown = () => { const n = roof; if (!n || n === 'flat') return; roof = null; n.dispose(); };
+/** Fetched as soon as the page's own code runs, not after it has drawn. */
+const code = () => import('../three/night'); if (typeof window !== 'undefined' && !/write|privacy/.test(location.pathname)) void code().catch(() => {});
+/** Mounts the rooftop in a box. Gives null until it exists, or 'flat' when this device has no WebGL; then whether it can be seen yet. `first` replaces the store's name and letters. */
 export function useNight(first?: { name: string; letters: Letter[] }) {
-  const ref = useRef<HTMLCanvasElement>(null), [night, setNight] = useState<Night | 'flat' | null>(null);
-  useEffect(() => { let n: Night | undefined, dead = false; const s = useStore.getState(); void Promise.all([import('../three/night'), loadFonts()]).then(([m]) => { if (dead || !ref.current) return; try { n = new m.Night(ref.current, { name: first?.name ?? s.owner, color: s.color, letters: first?.letters ?? s.letters, reduced: reducedMotion() }); n.fw.onBang = (k, p, x, sh) => { if (n!.active) bang(k, p, x, sh); }; n.onLand = () => sfx('land', { gain: 0.5 }); setNight(n); } catch (e) { console.warn('3D unavailable', e); setNight('flat'); } }); return () => { dead = true; n?.dispose(); }; }, []); // eslint-disable-line
-  return [ref, night] as const;
+  const ref = useRef<HTMLDivElement>(null), [night, setNight] = useState<Night | 'flat' | null>(null), [lit, setLit] = useState(() => roof !== null);
+  useEffect(() => {
+    let mine: Night | undefined, dead = false; clearTimeout(closing); const s = useStore.getState(), o = { name: first?.name ?? s.owner, color: s.color, letters: first?.letters ?? s.letters };
+    const take = (n: Night) => { mine = n; n.fw.onBang = (k, p, x, sh) => { if (n.active) bang(k, p, x, sh); }; n.onLand = () => sfx('land', { gain: 0.5 }); setNight(n); void n.whenReady.then(() => { if (!dead) setLit(true); }); }, flat = () => { setNight('flat'); setLit(true); };
+    if (roof === 'flat') flat(); else if (roof) { roof.move(ref.current!, o); take(roof); }
+    else void Promise.all([code(), loadFonts()]).then(([m]) => { if (dead || !ref.current) return; const c = document.createElement('canvas'); ref.current.append(c);
+      try { const n = (roof = new m.Night(c, { ...o, reduced: reducedMotion() })); c.addEventListener('webglcontextlost', () => { if (roof === n && !n.active) takeDown(); }); take(n); } catch (e) { console.warn('3D unavailable', e); roof = 'flat'; flat(); } }).catch(() => { if (!dead) flat(); }); // no signal: the words still work
+    return () => { dead = true; if (!mine) return; mine.stop(); mine.setActive(false); mine.onFrame = mine.onLand = undefined; closing = setTimeout(takeDown, 60000); };
+  }, []); // eslint-disable-line
+  return [ref, night, lit] as const;
 }
 /** The time, kept fresh while `ms` isn't 0. */
 export function useNow(ms = 250) { const [t, set] = useState(() => Date.now()); useEffect(() => { if (!ms) return; set(Date.now()); const i = setInterval(() => set(Date.now()), ms); return () => clearInterval(i); }, [ms]); return t; }
