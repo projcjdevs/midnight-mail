@@ -17,3 +17,9 @@
 **Avoid:** small capitals above headings, pill buttons, card grids, glass, gradients as decoration, glow that isn't fire, dot-separated labels, arrows on buttons.
 
 **Motion.** Physics or cause and effect, never decoration. Reduced motion goes straight to the result. **Sound** starts on the first tap and can always be muted. Voice notes never play by themselves.
+
+**Loading.** Never a black screen. Outside starts as a still picture of the empty rooftop (`public/roof.webp`, `roof-wide.webp`, made from the real scene) with bulbs that come on as the page really gets ready; the live rooftop fades in over it. If the rooftop's camera or lights change, make the pictures again.
+
+**Writing.** Each step has a title, one sentence saying what the reader will see, one main thing to do, and a bar at the bottom with back and one red button. Only one red button per screen, everywhere. The scrapbook is made by looking at it: small pictures of its real pages in order, tap one to change it below.
+
+**Readable first.** White words need a solid dark backing, never bare polka dots. On coloured paper, use dark ink unless the paper is deep; on brown paper, always dark ink. Never grey something out by fading it.
