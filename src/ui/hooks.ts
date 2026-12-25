@@ -15,6 +15,7 @@ export function useNight(first?: { name: string; letters: Letter[] }) {
   useEffect(() => { let n: Night | undefined, dead = false; const s = useStore.getState(); void Promise.all([import('../three/night'), loadFonts()]).then(([m]) => { if (dead || !ref.current) return; try { n = new m.Night(ref.current, { name: first?.name ?? s.owner, color: s.color, letters: first?.letters ?? s.letters, reduced: reducedMotion() }); n.fw.onBang = (k, p, x, sh) => { if (n!.active) bang(k, p, x, sh); }; n.onLand = () => sfx('land', { gain: 0.5 }); setNight(n); } catch (e) { console.warn('3D unavailable', e); setNight('flat'); } }); return () => { dead = true; n?.dispose(); }; }, []); // eslint-disable-line
   return [ref, night] as const;
 }
-export function useNow(ms = 250) { const [t, set] = useState(() => Date.now()); useEffect(() => { const i = setInterval(() => set(Date.now()), ms); return () => clearInterval(i); }, [ms]); return t; }
+/** The time, kept fresh while `ms` isn't 0. */
+export function useNow(ms = 250) { const [t, set] = useState(() => Date.now()); useEffect(() => { if (!ms) return; set(Date.now()); const i = setInterval(() => set(Date.now()), ms); return () => clearInterval(i); }, [ms]); return t; }
 export const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 export const inWords = (n: number) => ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][n] ?? String(n);

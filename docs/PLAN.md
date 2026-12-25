@@ -44,8 +44,8 @@ Slug: the name plus 5 random characters, like `ana-7k2fq`, with no look-alike le
 | `GET /api/session/google`, `POST` | off to Google; back again, trading its token for our own HttpOnly cookie |
 | `GET /api/session`, `DELETE` | first name of whoever is signed in; sign out |
 | the `/to/[slug]` page itself | `public_mailbox()`, on the server, so no extra request |
-| `POST /api/to/[slug]/media` | makes a `media` row and a one-time upload link |
-| `POST /api/to/[slug]/letters` | `drop_letter()` |
+| `POST /api/to/[slug]/media` | makes `media` rows and one-time upload links, up to 6 files at once. 90 requests an hour per address, 60 unsent files per mailbox |
+| `POST /api/to/[slug]/letters` | rebuilds the letter from known fields, checks its files really arrived, then `drop_letter()` |
 | `GET /api/letters/[id]` | `read_letter()`, then short-lived links for its photo and voice |
 | `POST /api/letters/[id]/hide` | `hide_letter()`, with an optional report |
 | `GET /api/cron/daily` | Once a day: delete uploads never sent, clear old rate counts, note storage used. Also keeps the free database from being paused |
@@ -79,7 +79,7 @@ Google blocks its sign-in inside in-app browsers, and that's exactly where our l
 | Vercel traffic | 100 GB a month | About 40,000 first visits at an estimated 2.5 MB |
 | Vercel scheduled jobs | Once a day, any time within the hour | So nothing important depends on them |
 
-Files run out first. Shrink photos to 1100 px WebP, about 150 KB. At 700 MB: move new uploads to R2, or stop accepting photos but keep accepting letters.
+Files run out first. Shrink photos to 1100 px WebP (JPEG where the phone can't make WebP), about 150 KB. At 900 MB new photos and voice notes are refused, words still go. At 700 MB: move new uploads to R2, or stop accepting photos but keep accepting letters.
 
 ## Abuse
 Anyone with a link can write, so: rate limits by salted hash of the address (generous, since many Filipino phones share one address: 30 letters an hour per address, 60 per mailbox), "hide this letter" and "report" for owners, "stop accepting letters", and delete my mailbox. Turnstile only if needed.

@@ -4,8 +4,6 @@ import type { Letter } from './types';
 import { SAMPLE_LETTERS } from './letters';
 import { ownerLetters, visitorPile, type OwnerMailbox, type PublicMailbox, type ShowState } from './mailbox';
 export const MIDNIGHT = Date.UTC(2026, 11, 31, 16, 0, 0); // Jan 1 2027, 00:00 in Manila
-/** Milestone 2 turns this on, when a letter can really be sent. */
-export const LETTERS_READY = false;
 /** The mailbox being filled in on the front page. Kept in this browser so signing in, or a reload, never loses it. */
 export interface Draft { name: string; color: string; showCount: boolean; me: boolean }
 interface State {
@@ -33,4 +31,4 @@ export const useStore = create<State>()(persist((set) => ({
   own: (m, note = '') => set({ ...sample, kind: 'owner', slug: m.slug, accepting: m.accepting, skew: skew(m.now), note, owner: m.name, color: m.color, showCount: m.showCount, later: m.later, show: m.show, opensAt: Date.parse(m.opensAt), letters: ownerLetters(m), opened: Object.fromEntries(m.letters.filter((l) => l.openedAt).map((l) => [l.id, true as const])), draft: BLANK, mine: true, fresh: false }),
   visit: (m) => set({ ...sample, kind: 'visitor', slug: m.slug, accepting: m.accepting, skew: skew(m.now), owner: m.name, color: m.color, count: m.count, showCount: m.count !== null, opensAt: Date.parse(m.opensAt), letters: visitorPile(m) }),
   // Letters are never saved in the browser: only the sound switch and the mailbox being filled in.
-}), { name: 'midnight-mail', version: 3, migrate: () => ({}) as State, partialize: (s) => ({ sound: s.sound, draft: s.draft, mine: s.mine }) as State, storage: createJSONStorage(() => safeStorage), skipHydration: true }));
+}), { name: 'midnight-mail', version: 4, migrate: (old, v) => { const o = (old ?? {}) as Partial<State>; return (v === 3 ? { sound: true, ...(o.draft && { draft: o.draft }), mine: !!o.mine } : {}) as State; } /* before 4, a first tap on the speaker saved “off” by mistake */, partialize: (s) => ({ sound: s.sound, draft: s.draft, mine: s.mine }) as State, storage: createJSONStorage(() => safeStorage), skipHydration: true }));

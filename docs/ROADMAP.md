@@ -13,18 +13,20 @@ Rule for every milestone: it's done when it was tried on a real phone at the liv
 - **Done when:** the current app opens at our real address
 
 ## 1. A real mailbox (Sat 26)
-The boxes stay open until someone signs in with a real Google account on a phone and their mailbox opens.
+Real Google sign-in worked on an iPhone and an Android phone on Dec 25.
 - [x] Welcome page that explains the site, with sign-in on it, in English
 - [x] Security review of server, database and browser code (Dec 25)
 - [x] Second migration, `20261225120000_tighter_lock.sql`, run on the real database, and the lock tests pass there
 - [x] Sign-in without a popup (it hung on iPhones), sound that ignores the iPhone's silent switch
-- [ ] Google sign-in on "Put it up"; name and colour typed before signing in are kept
-- [ ] Mailbox saved, `/mailbox` loads it on any device, sign out
-- [ ] `/to/[slug]`, share sheet, copy link, QR you can save as an image
-- [ ] `/privacy`, `/peek`, link preview picture for Messenger
+- [x] Google sign-in on "Put it up"; name and colour typed before signing in are kept
+- [x] Mailbox saved, `/mailbox` loads it on any device, sign out
+- [x] `/to/[slug]`, share sheet, copy link, QR you can save as an image
+- [x] `/privacy`, `/peek`, link preview picture for Messenger
+- [x] After the phone tests: a way back from Ana's example, the first tap on the speaker no longer turns sound off, lighter rooftop
 - **Done when:** you make a mailbox on your laptop, and it opens on your phone from the QR
 
 ## 2. Real letters (Sun 27)
+Built and tested on this laptop on Dec 25. The boxes stay open until real letters were sent from real phones.
 - [ ] From the security review: the send route rebuilds the envelope and letter from known fields only; strips broken characters; never takes a photo or voice address from the writer; never logs a database error's details; salted rate limits on letters and uploads; a cap on unsent uploads
 - [ ] Writing page tied to a mailbox; photos and voice upload straight to storage
 - [ ] Safe retries, kept drafts, clear message when something fails
@@ -42,6 +44,7 @@ The boxes stay open until someone signs in with a real Google account on a phone
 - **Done when:** a full rehearsal works on two phones, one with the internet cut at 10 seconds to go. Then **share with friends**
 
 ## 4. Safe for strangers (Tue 29)
+- [ ] The daily job also removes uploads never sent (older than 3 hours) and files whose mailbox is gone. Until then, a busy mailbox clears its own
 - [ ] In-app browser screen (Messenger, Instagram, Facebook, TikTok). A first version sits where the Google button would be; not yet tried in the real apps
 - [ ] In Supabase: turn off email sign-in
 - [ ] Rate limits, hide, report, stop accepting, delete my mailbox
