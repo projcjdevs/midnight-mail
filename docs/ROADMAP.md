@@ -8,12 +8,12 @@ Rule for every milestone: it's done when it was tried on a real phone at the liv
 - [x] Design, 3D, sounds, writing and reading screens
 - [x] Database, midnight lock and its tests
 - [x] Git, `npm install`, `npm run build` clean on this laptop
-- [ ] Private GitHub repository, first deploy on Vercel
-- [ ] Supabase made, SQL run, **All lock tests passed**
+- [x] Public GitHub repository, first deploy on Vercel: https://midnight-mail.vercel.app
+- [x] Supabase made, SQL run, **All lock tests passed**
 - **Done when:** the current app opens at our real address
 
 ## 1. A real mailbox (Sat 26)
-Code is written and tested on the laptop against a stand-in for Supabase and Google. The boxes stay open until it works on a phone at the live address.
+Code is live and tested against the real database. The boxes stay open until Google sign-in is set up and it works on a phone.
 - [ ] Google sign-in on "Put it up"; name and colour typed before signing in are kept
 - [ ] Mailbox saved, `/mailbox` loads it on any device, sign out
 - [ ] `/to/[slug]`, share sheet, copy link, QR you can save as an image
