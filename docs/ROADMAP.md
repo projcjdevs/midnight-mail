@@ -22,7 +22,7 @@ Real Google sign-in worked on an iPhone and an Android phone on Dec 25.
 - [x] Mailbox saved, `/mailbox` loads it on any device, sign out
 - [x] `/to/[slug]`, share sheet, copy link, QR you can save as an image
 - [x] `/privacy`, `/peek`, link preview picture for Messenger
-- [x] After the phone tests: a way back from Ana's example, the first tap on the speaker no longer turns sound off, lighter rooftop
+- [x] After the phone tests: a way back from the example, the first tap on the speaker no longer turns sound off, lighter rooftop
 - **Done when:** you make a mailbox on your laptop, and it opens on your phone from the QR
 
 ## 2. Real letters (Sun 27)

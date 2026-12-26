@@ -16,5 +16,5 @@ const offset = (z: string, at: Date) => { const p = Object.fromEntries(new Intl.
 /** Would this place reach midnight well before the place the connection comes from? Then the phone's clock is probably set to somewhere it isn't. */
 export const tooEarly = (claimed: string, seen: string | null) => { const real = timezone(seen); return !!real && offset(claimed, new Date()) - offset(real, new Date()) > 2; };
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789'; // no i, l, o, 0 or 1
-/** "Ana" becomes ana-7k2fq. The database keeps test- addresses for test mailboxes. */
+/** "Bea" becomes bea-7k2fq. The database keeps test- addresses for test mailboxes. */
 export const makeSlug = (name: string) => `${name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30).replace(/^-+|-+$/g, '').replace(/^test$|^test(?=-)/, 'tests') || 'mail'}-${Array.from({ length: 5 }, () => LETTERS[randomInt(LETTERS.length)]).join('')}`;

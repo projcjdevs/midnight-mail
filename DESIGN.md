@@ -10,7 +10,7 @@
 
 **Type.** Familjen Grotesk for what the app says. Four handwritings (Kalam, Nanum Pen, La Belle Aurore, Gaegu) for what a person wrote.
 
-**Who it's from** is free text: "Mika", "your SHS friend", "everyone at Team Bluebird". Always write it after "from". Never add 's to it.
+**Who it's from** is free text: "Bea", "your SHS friend", "everyone at Team Bluebird". Always write it after "from". Never add 's to it.
 
 **Closeness of every kind.** Friends, family, coworkers, classmates, yourself. Copy and samples never assume romance.
 

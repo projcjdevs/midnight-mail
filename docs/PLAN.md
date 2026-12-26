@@ -29,12 +29,12 @@ Goal: strangers can put up a mailbox, share it, get letters, and open them at mi
 |---|---|---|
 | `/` | anyone | Welcome page: what this is, how it works, and one Google button. Signing in opens your mailbox, or lets you name and paint a new one |
 | `/mailbox` | owner | Countdown, show, bundle, album |
-| `/to/[slug]` | visitor | The mailbox and its pile, then "Write Ana a letter" |
+| `/to/[slug]` | visitor | The mailbox and its pile, then "Write Bea a letter" |
 | `/to/[slug]/write` | writer | Five steps: name, envelope, letter, scrapbook (with the voice note and last line in it), send |
 | `/peek` | anyone | The example mailbox, clearly marked as made up, with "Skip to midnight". Letters written from here are practice and are never sent |
 | `/privacy` | anyone | What we keep, how to delete it. Google asks for this |
 
-Slug: the name plus 5 random characters, like `ana-7k2fq`, with no look-alike letters.
+Slug: the name plus 5 random characters, like `bea-7k2fq`, with no look-alike letters.
 
 ## API
 | Route | Uses |
