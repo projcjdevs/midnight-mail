@@ -1,0 +1,12 @@
+'use client';
+import { useEffect, useRef, useState } from 'react'; import type { Stage } from '../lib/stage'; import { NAME_MAX, type Look } from '../lib/mailbox'; import { useStore } from '../lib/store'; import { call, sorry } from './api'; import { box } from './letters'; import { Dress } from './Dress'; import { lookSteps } from './Looks';
+/** Change a mailbox that is already up. Nothing is kept until it's saved, and its link stays the same. */
+export function Redecorate({ night, onClose, onSaved }: { night: Stage | null; onClose: () => void; onSaved: () => void }) {
+  const was = useRef(useStore.getState()).current, [d, setD] = useState<{ name: string; color: string; look: Look }>({ name: was.owner, color: was.color, look: was.look }), [at, setAt] = useState('place'), [busy, setBusy] = useState(false), [err, setErr] = useState(''), edit = (p: Partial<typeof d>) => setD((x) => ({ ...x, ...p }));
+  useEffect(() => { night?.setName(d.name); }, [night, d.name]); useEffect(() => { night?.setColor(d.color); }, [night, d.color]); useEffect(() => { night?.setLook(d.look); }, [night, d.look]);
+  // Closed without saving: everything goes back to how it was. After saving, this puts on what was saved.
+  useEffect(() => { night?.view('setup', 1.2); return () => { const s = useStore.getState(); night?.setName(s.owner); night?.setColor(s.color); night?.setLook(s.look); }; }, [night]);
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [onClose]);
+  const save = async () => { setBusy(true); setErr(''); const r = await call('PATCH', box(), { name: d.name, color: d.color, look: d.look }); setBusy(false); if (!r.ok) return setErr(r.error === 'bad_request' ? 'That name can’t be painted on the door. Try a different one.' : sorry(r.error)); useStore.getState().set({ owner: d.name.trim(), color: d.color, look: d.look, home: d.look.place }); onSaved(); };
+  return <Dress night={night} at={at} onAt={setAt} busy={busy} err={err} any end={busy ? 'Saving…' : 'Save it'} back="cancel" onBack={onClose} onEnd={() => void save()} steps={[...lookSteps(d, edit), { id: 'name', tab: 'name', stuck: !d.name.trim(), body: <><label htmlFor="name">Whose mailbox is it?</label><input id="name" value={d.name} maxLength={NAME_MAX} enterKeyHint="done" onChange={(e) => edit({ name: e.target.value })} /><p className="lead">Your link and QR code stay the same.</p></> }]} />;
+}

@@ -1,14 +1,14 @@
 /** What a page may ask of the rooftop, the envelope and the scrapbook, however they are made (today: src/three). */
-import type { EnvelopeStyle, Hand, Letter, Shell } from './types'; import type { Page } from './pages';
+import type { EnvelopeStyle, Hand, Letter, Shell } from './types'; import type { Page } from './pages'; import type { Look } from './mailbox';
 export type View = 'mailbox' | 'close' | 'sky' | 'setup' | 'stack';
 export type Bang = (kind: 'launch' | 'burst', power?: number, x?: number, shell?: string) => void;
 export interface Shot { p: [number, number, number]; t: [number, number, number]; mail: number; bursts: { at: [number, number, number]; shell: Shell; color: string; r: number; age: number }[] }
 export interface Stage {
   /** Resolves when the first picture can be drawn. */ whenReady: Promise<void>; readonly active: boolean; /** Its own clock, in seconds. */ readonly time: number;
   onBang?: Bang; onLand?: () => void; /** A piece of paper was put down. */ onPiece?: () => void; onFrame?: (c: HTMLCanvasElement) => void;
-  move(host: HTMLElement, o: { name: string; color: string; letters: Letter[] }): void; setActive(on: boolean): void; dispose(): void; stop(): void;
-  setName(n: string): void; setColor(c: string): void; setLetters(ls: Letter[]): void;
-  view(v: View, dur?: number): void; /** This many pixels at the bottom are covered by a panel: keep the mailbox above them. */ room(px: number): void; ambient(rate: number): void; write(text: string | null, o?: { height?: number; y?: number; dur?: number }): void; volley(hex: string, shell: Shell, n?: number): void;
+  move(host: HTMLElement, o: { name: string; color: string; look: Look; letters: Letter[] }): void; setActive(on: boolean): void; dispose(): void; stop(): void;
+  setName(n: string): void; setColor(c: string): void; /** Where it stands, its door, and what lies around it. */ setLook(l: Look): void; setLetters(ls: Letter[]): void;
+  view(v: View, dur?: number): void; /** This many pixels at the bottom, or on the left, are covered by a panel: keep the mailbox out of them. */ room(px: number, side?: number): void; ambient(rate: number): void; write(text: string | null, o?: { height?: number; y?: number; dur?: number }): void; volley(hex: string, shell: Shell, n?: number): void;
   playShow(cb: { headline: () => void; done: () => void }): void; readonly showSeconds: number; gather(done: () => void): void; untieAndOpen(done: () => void): void; tuck(done: () => void): void; beforeShow(): void; afterShow(): void;
   /** A few of them at once, for the picture of your year. */ salute(ls: Letter[]): void;
   photo(W: number, H: number, o: Shot): Promise<HTMLCanvasElement | null>;

@@ -70,6 +70,12 @@ begin
   assert public.drop_letter('test-lock-far', gen_random_uuid(), cover, body) ->> 'status' = 'full', 'a mailbox never fills up';
   assert public.set_hidden(b, (r ->> 'id')::uuid, true) = 'ok' and public.drop_letter('test-lock-far', gen_random_uuid(), cover, body) ->> 'status' = 'sent', 'hidden junk still fills the mailbox';
   assert public.set_hidden(b, (r ->> 'id')::uuid, false) = 'full', 'putting one back goes past 300'; assert public.shred_letter(b, (public.owner_mailbox(b, fb) -> 'letters' -> 0 ->> 'id')::uuid) ->> 'status' = 'shredded' and public.set_hidden(b, (r ->> 'id')::uuid, false) = 'ok', 'shredding makes no room';
+  -- The look is seen by visitors: a few plain words fit in it, a message doesn't.
+  update public.mailboxes set look = '{"place":"street","door":"sun","extras":["cat","lights"]}' where id = fb;
+  assert public.public_mailbox('test-lock-far') -> 'look' ->> 'place' = 'street' and public.owner_mailbox(b, fb) -> 'look' -> 'extras' ->> 1 = 'lights', 'the look does not come back';
+  foreach q in array array['{"place":"<b>hi</b>"}', '{"door":"two words"}', '{"door":7}', '{"place":null}', '{"note":"hi"}', '{"extras":"cat"}', '{"extras":["cat",{"a":"secret"}]}', '{"extras":[7]}', '{"extras":["Meet me at 5"]}', '{"extras":["a","a","a","a","a","a","a","a","a","a","a","a","a"]}', '[]', '"roof"', 'null'] loop
+    ok := false; begin update public.mailboxes set look = q::jsonb where id = fb; exception when check_violation then ok := true; end; assert ok, 'this got into the look: ' || q;
+  end loop;
   reset role;
   assert not exists (select from unnest(array['anon', 'authenticated']) u, pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'm') and has_table_privilege(u, c.oid, 'select, insert, update, delete, truncate')), 'a browser role can touch a table';
   assert not exists (select from unnest(array['anon', 'authenticated']) u, pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'S' and has_sequence_privilege(u, c.oid, 'usage, select, update')), 'a browser role can touch a sequence';

@@ -1,6 +1,6 @@
 # Design
 
-**Two places.** Outside is a Manila rooftop on New Year's Eve: dark, smoky, lit by a parol and whatever just burst. Inside is the Media Noche table: mint polka-dot cloth under a warm lamp, with a scrapbook on it. You wait and watch outside; you read, write and remember inside.
+**Two places.** Outside is New Year's Eve in the Philippines, on a Manila rooftop unless the owner picks another place: dark, smoky, lit by a parol and whatever just burst. Inside is the Media Noche table: mint polka-dot cloth under a warm lamp, with a scrapbook on it. You wait and watch outside; you read, write and remember inside.
 
 **Handmade, not interface.** Notes are torn paper held by washi tape. Main buttons are embossed label tape; small actions are strips of paper tape. The gallery is a black album page. If something could be paper, tape, ink or thread, it is.
 
@@ -18,11 +18,13 @@
 
 **Motion.** Physics or cause and effect, never decoration. Reduced motion goes straight to the result. **Sound** starts on the first tap and can always be muted. Voice notes never play by themselves.
 
-**Loading.** Never a black screen. Outside starts as a still picture of the empty rooftop (`public/roof.webp`, `roof-wide.webp`, made from the real scene) with bulbs that come on as the page really gets ready; the live rooftop fades in over it. If the rooftop's camera or lights change, make the pictures again.
+**Loading.** Never a black screen. Outside starts as a still picture of the empty rooftop (`public/roof.webp`, `roof-wide.webp`, made from the real scene) with bulbs that come on as the page really gets ready; the live rooftop fades in over it. Every place has its own pair (`street`, `farm`, `beach`). If a place, its camera or its lights change, make its pictures again.
 
 **Writing.** Each step has a title, one sentence saying what the reader will see, one main thing to do, and a bar at the bottom with back and one red button. Only one red button per screen, everywhere. The scrapbook is made by looking at it: small pictures of its real pages in order, tap one to change it below.
 
-**Making a mailbox** happens on the mailbox itself. The panel stays low, one small step per tab, and the camera moves the mailbox into the space above it (`Dress.tsx`, `Night.room()`). Nothing you're choosing may be hidden by the thing you choose it with.
+**Making a mailbox** happens on the mailbox itself. The panel stays low, one small step per tab, and the camera moves the mailbox into the space above it (`Dress.tsx`, `Night.room()`). On wide screens and on a phone held sideways the panel stands beside it. Nothing you're choosing may be hidden by the thing you choose it with.
+
+**Places and extras.** Rooftop, street with a jeepney, province, beach (`places.ts`); door designs (`drawDoor`); things around the box (`extras.ts`). They're built from simple solid shapes with one colour each, in one drawing call per material, and every place uses the same number of lights, so changing place never makes a phone stutter. Signs, food and patterns come from real Filipino streets and New Year's tables, never from souvenir clichés. Nothing may stand between the camera and the name on the door, or where the letters fly. A new choice goes in the lists in `mailbox.ts`; the server refuses anything not on them.
 
 **The mailbox is home.** After the show, `/mailbox` opens on the rooftop with the mail lying around the box; one red button leads to the gallery, and the gallery always has a way back.
 

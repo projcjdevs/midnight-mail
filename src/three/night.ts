@@ -6,7 +6,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import gsap from 'gsap';
 import { Fireworks, SparkText } from './fireworks';
-import { CRATE, makeCity, makeCrate, makeMailbox, makeParol, makeRoof, makeSky, BOX } from './world';
+import { CRATE, makeCrate, makeMailbox, makeParol, makeSky, BOX } from './world'; import { makePlace, type Spot } from './places'; import { makeExtra, type Thing } from './extras'; import { scrap } from './kit'; import type { Extra, Look, Place } from '../lib/mailbox';
 import { makeSheet, SHEET_H, SHEET_W, type Sheet } from './sheet';
 import { canvas, drawBack, drawFront } from '../lib/draw';
 import type { Letter, Shell } from '../lib/types'; import type { Bang, Stage, View } from '../lib/stage';
@@ -15,7 +15,7 @@ const FIT = 'midnight-mail-fit', fit = (): { dpr?: number; plain?: boolean } => 
 /** Lets the page answer a tap before the next piece of work. */
 const breath = () => new Promise<void>((ok) => setTimeout(ok));
 const VIEWS: Record<View, { p: [number, number, number]; t: [number, number, number] }> = {
-  mailbox: { p: [0.7, 1.86, 5.0], t: [0.02, 0.98, 0] }, setup: { p: [0.75, 1.5, 3.7], t: [0, 0.98, 0] }, close: { p: [0.45, 1.42, 2.75], t: [0, 1.38, 0] }, sky: { p: [0.2, 1.15, 6.6], t: [0, 3.55, 0] }, stack: { p: [0.62, 1.3, 2.5], t: [CRATE.x, 0.19, CRATE.z - 0.05] },
+  mailbox: { p: [0.7, 1.86, 5.0], t: [0.02, 0.98, 0] }, setup: { p: [0.75, 1.55, 3.7], t: [0, 1.1, 0] }, close: { p: [0.45, 1.42, 2.75], t: [0, 1.38, 0] }, sky: { p: [0.2, 1.15, 6.6], t: [0, 3.55, 0] }, stack: { p: [0.62, 1.3, 2.5], t: [CRATE.x, 0.19, CRATE.z - 0.05] },
 };
 /** This many envelopes fly, oldest first. With more, every other letter still goes off in its own colour. */
 const FLY = 12;
@@ -26,20 +26,20 @@ export class Night implements Stage {
   /** Resolves when the first picture can be drawn. */
   whenReady: Promise<void>; private pivot?: THREE.Group;
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(42, 1, 0.05, 400); fw: Fireworks; sparks = new SparkText();
-  private renderer: THREE.WebGLRenderer; private composer: EffectComposer; private bloom: UnrealBloomPass; private sky = makeSky(); private city = makeCity(); private box: ReturnType<typeof makeMailbox>; private items: Item[] = []; private rest: string[] = []; private bundle = new THREE.Group(); private parol = makeParol(); onLand?: () => void; private burst = new THREE.DirectionalLight(0xffffff, 0);
+  private renderer: THREE.WebGLRenderer; private composer: EffectComposer; private bloom: UnrealBloomPass; private sky: ReturnType<typeof makeSky>; private place: Spot; private at: Place; private things = new Map<Extra, Thing>(); private rim = new THREE.PointLight(); private box: ReturnType<typeof makeMailbox>; private items: Item[] = []; private rest: string[] = []; private bundle = new THREE.Group(); private parol = makeParol(); onLand?: () => void; private burst = new THREE.DirectionalLight(0xffffff, 0);
   private look = new THREE.Vector3(...VIEWS.mailbox.t); private last = 0; private raf = 0; private tl?: gsap.core.Timeline; private amb = 0; private nextAmb = 0; private pace = 16; private settle = 0; private tock = 0; private street!: THREE.SpotLight; private dpr: number; private lowered = false; private ro: ResizeObserver; active = true; onFrame?: (c: HTMLCanvasElement) => void; private bulbs = new THREE.PointLight(0xffa45a, 2.6, 7, 1.8);
   /** Builds the rooftop a piece at a time, so a slow phone never freezes on it. */
-  static async make(canvas: HTMLCanvasElement, o: { name: string; color: string; letters: Letter[]; reduced?: boolean; low?: boolean }, wanted: () => boolean) { await breath(); const roof = makeRoof(); await breath(); const box = makeMailbox(o.color, o.name); await breath(); return wanted() ? new Night(canvas, { ...o, roof, box }) : null; }
-  constructor(private canvas: HTMLCanvasElement, o: { name: string; color: string; letters: Letter[]; reduced?: boolean; low?: boolean; roof?: ReturnType<typeof makeRoof>; box?: ReturnType<typeof makeMailbox> }) {
+  static async make(canvas: HTMLCanvasElement, o: { name: string; color: string; look: Look; letters: Letter[]; reduced?: boolean; low?: boolean }, wanted: () => boolean) { await breath(); const sky = makeSky(), place = makePlace(o.look.place, sky); await breath(); const box = makeMailbox(o.color, o.name); await breath(); return wanted() ? new Night(canvas, { ...o, sky, place, box }) : null; }
+  constructor(private canvas: HTMLCanvasElement, o: { name: string; color: string; look: Look; letters: Letter[]; reduced?: boolean; low?: boolean; sky: ReturnType<typeof makeSky>; place: Spot; box: ReturnType<typeof makeMailbox> }) {
     this.reduced = !!o.reduced; this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); const phone = Math.min(innerWidth, innerHeight) < 600; const known = fit(); this.dpr = o.low ? 1 : Math.min(devicePixelRatio || 1, phone ? 2 : 1.75, known.dpr ?? 9); this.lowered = !!known.plain;
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap; this.renderer.toneMapping = THREE.NeutralToneMapping; this.renderer.toneMappingExposure = 1.15;
-    this.fw = new Fireworks(o.low ? 0.6 : 1); this.box = o.box ?? makeMailbox(o.color, o.name);
-    const mail = this.box.group; mail.rotation.y = 0.42; this.scene.add(this.sky.mesh, this.city.mesh, o.roof ?? makeRoof(), mail, this.fw.group, makeCrate(), this.bundle); this.parol.position.set(0.74, 2.02, -1.05); this.scene.add(this.parol);
-    this.scene.add(new THREE.HemisphereLight(0x5a6388, 0x2c1a10, 0.42)); this.bulbs.position.set(0.8, 2.1, 0.7); const street = new THREE.SpotLight(0xffb27a, 44, 14, 0.55, 0.9, 1.8); street.position.set(-3.4, 4.2, 3.2); street.target.position.set(0, 1, 0); street.castShadow = true; street.shadow.mapSize.set(1024, 1024); street.shadow.bias = -0.0008; street.shadow.normalBias = 0.02; street.shadow.camera.near = 1; street.shadow.radius = 4; street.shadow.autoUpdate = false; street.shadow.needsUpdate = true; this.street = street; const rim = new THREE.PointLight(0x6f8cff, 3, 7, 1.8); rim.position.set(1.9, 2, -1.7); this.scene.add(this.bulbs, street, street.target, rim);
+    this.fw = new Fireworks(o.low ? 0.6 : 1); this.box = o.box; this.sky = o.sky; this.place = o.place; this.at = o.look.place;
+    const mail = this.box.group; mail.rotation.y = 0.42; this.scene.add(this.sky.mesh, this.place.group, mail, this.fw.group, makeCrate(), this.bundle); this.parol.position.set(0.74, 2.02, -1.05); this.scene.add(this.parol);
+    this.scene.add(new THREE.HemisphereLight(0x5a6388, 0x2c1a10, 0.42)); this.bulbs.position.set(0.8, 2.1, 0.7); const street = new THREE.SpotLight(0xffb27a, 44, 14, 0.55, 0.9, 1.8); street.position.set(-3.4, 4.2, 3.2); street.target.position.set(0, 1, 0); street.castShadow = true; street.shadow.mapSize.set(1024, 1024); street.shadow.bias = -0.0008; street.shadow.normalBias = 0.02; street.shadow.camera.near = 1; street.shadow.radius = 4; street.shadow.autoUpdate = false; street.shadow.needsUpdate = true; this.street = street; this.scene.add(this.bulbs, street, street.target, this.rim); this.settleIn(); this.setLook(o.look);
     this.burst.castShadow = true; this.burst.shadow.mapSize.set(1024, 1024); const sc = this.burst.shadow.camera; sc.left = sc.bottom = -3.2; sc.right = sc.top = 3.2; sc.far = 30; this.burst.shadow.bias = -0.0006; this.burst.shadow.normalBias = 0.02; this.burst.shadow.autoUpdate = false; this.burst.shadow.needsUpdate = true; this.scene.add(this.burst, this.burst.target); this.burst.target.position.set(0, 0.9, 0);
     this.sparks.points.position.set(0, 9, -14); this.scene.add(this.sparks.points);
     this.composer = new EffectComposer(this.renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: o.low ? 0 : 4 })); this.composer.addPass(new RenderPass(this.scene, this.camera)); this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.42, 0.7, 0.8); this.bloom.enabled = !this.lowered; this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass());
-    this.camera.position.set(...VIEWS.mailbox.p); this.setLetters(o.letters); this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(canvas.parentElement!); this.resize();
+    this.camera.position.set(...VIEWS.mailbox.p); this.setLetters(o.letters); this.ro = new ResizeObserver(() => { this.resize(); if (this.ready && this.active) this.composer.render(0.001); }); this.ro.observe(canvas.parentElement!); this.resize();
     // Getting the shaders ready can take a weak phone seconds. Let it happen in the background, so the page keeps answering, and start drawing after.
     this.renderer.debug.checkShaderErrors = false; const warm = async () => {
       await breath(); if (this.gone) return; const pm = new THREE.PMREMGenerator(this.renderer); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.05).texture; this.scene.environmentIntensity = 0.075; pm.dispose();
@@ -48,13 +48,20 @@ export class Night implements Stage {
     this.whenReady = Promise.race([warm(), new Promise((ok) => setTimeout(ok, 6000))]).catch(() => {}).then(() => { if (this.gone) return; this.ready = true; if (this.active) this.loop(performance.now()); });
   }
   /** The same rooftop, on the next page: hang it there, clean up after the last one, and put this mailbox on it. */
-  move(host: HTMLElement, o: { name: string; color: string; letters: Letter[] }) {
+  move(host: HTMLElement, o: { name: string; color: string; look: Look; letters: Letter[] }) {
     const u = this.sparks.uniforms; this.ro.disconnect(); host.append(this.canvas); this.ro.observe(host); this.stop(); this.onFrame = undefined; gsap.killTweensOf([u.uMix, u.uAlpha, this.camera.position, this.look, this.box.door.rotation, this.box.flag.rotation, this.bundle.scale]); u.uAlpha.value = 0;
-    this.setName(o.name); this.setColor(o.color); this.untie(); this.setLetters(o.letters); this.beforeShow(); this.resize(); this.setActive(true);
+    this.setName(o.name); this.setColor(o.color); this.setLook(o.look); this.untie(); this.setLetters(o.letters); this.beforeShow(); this.resize(); this.setActive(true);
   }
   private reduced: boolean; private ready = false; private gone = false;
   resize() { const p = this.canvas.parentElement; if (!p) return; const w = p.clientWidth || 1, h = p.clientHeight || 1; this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(w, h, false); this.composer.setPixelRatio(this.dpr); this.composer.setSize(w, h); this.camera.aspect = w / h; this.camera.fov = w / h < 0.5 ? 45 : 42; this.camera.updateProjectionMatrix(); this.lift(); const px = (h * this.dpr) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)); this.fw.uniforms.uPx.value = px; this.sparks.uniforms.uPx.value = px; }
   setName(n: string) { this.box.paint(n || ' '); } setColor(c: string) { this.box.setColor(c); }
+  setLook(l: Look) {
+    this.box.setDoor(l.door); if (l.place !== this.at) { scrap(this.place.group); this.at = l.place; this.place = makePlace(l.place, this.sky); this.scene.add(this.place.group); this.settleIn(); }
+    for (const [k, t] of this.things) if (!l.extras.includes(k)) { scrap(t.group); this.things.delete(k); }
+    for (const k of l.extras) if (!this.things.has(k)) { const t = makeExtra(k); this.things.set(k, t); (t.onBox ? this.box.group : this.scene).add(t.group); if (this.ready && !this.reduced) { const s = t.group.scale.clone(); gsap.fromTo(t.group.scale, { x: s.x * 0.82, y: s.y * 0.82, z: s.z * 0.82 }, { x: s.x, y: s.y, z: s.z, duration: 0.32, ease: 'back.out(2)' }); } }
+  }
+  /** Each place has its own sky and its own lamp. */
+  private settleIn() { const { p, color, power, far } = this.place.lamp; this.rim.position.set(...p); this.rim.color.set(color); this.rim.intensity = power; this.rim.distance = far; this.rim.decay = 1.8; this.sky.u.uClear.value = this.place.clear; }
   setLetters(ls: Letter[]) {
     // The same post as before (only read since): put it back where it lay instead of painting it all again.
     const same = ls.length === this.items.length + this.rest.length && this.items.length > 0 && this.items.every((i, k) => { const a = i.letter, b = ls[k]; return a.id === b.id && a.style === b.style && a.from === b.from && a.to === b.to; }); if (same) { this.items.forEach((i, k) => { i.letter = ls[k]; }); this.rest = ls.slice(FLY).map((l) => l.style.color); return this.restore(); }
@@ -65,10 +72,13 @@ export class Night implements Stage {
   }
   private restore() { this.untie(); for (const i of this.items) { const m = i.sheet.mesh; m.visible = true; m.position.copy(i.home); m.rotation.copy(i.rot); m.scale.setScalar(1); i.sheet.u.uRoll.value = 0; i.sheet.u.uHeat.value = 0; i.sheet.u.uBend.value = 0.35; } this.box.door.rotation.x = 0; this.box.flag.rotation.x = 0; }
   view(v: View, dur = 1.6) { const q = VIEWS[v]; gsap.killTweensOf([this.camera.position, this.look]); if (this.reduced || !dur) { this.camera.position.set(...q.p); this.look.set(...q.t); return; } gsap.to(this.camera.position, { x: q.p[0], y: q.p[1], z: q.p[2], duration: dur, ease: 'power3.inOut' }); gsap.to(this.look, { x: q.t[0], y: q.t[1], z: q.t[2], duration: dur, ease: 'power3.inOut' }); }
-  private under = { px: 0 };
-  room(px: number) { gsap.killTweensOf(this.under); if (this.reduced) { this.under.px = px; this.lift(); } else gsap.to(this.under, { px, duration: 0.55, ease: 'power3.out', onUpdate: () => this.lift() }); }
-  /** Draws the same view, only higher on the screen. */
-  private lift() { const p = this.canvas.parentElement, w = p?.clientWidth || 1, h = p?.clientHeight || 1; if (this.under.px > 0.5) this.camera.setViewOffset(w, h, 0, this.under.px / 2, w, h); else if (this.camera.view?.enabled) this.camera.clearViewOffset(); }
+  private under = { px: 0, side: 0 };
+  room(px: number, side = 0) { gsap.killTweensOf(this.under); if (this.reduced) { Object.assign(this.under, { px, side }); this.lift(); } else gsap.to(this.under, { px, side, duration: 0.55, ease: 'power3.out', onUpdate: () => this.lift() }); }
+  /** Draws the same view, only higher on the screen, or further right. */
+  private lift() {
+    const p = this.canvas.parentElement, w = p?.clientWidth || 1, h = p?.clientHeight || 1; // Little space left: step back a bit, so whatever sits on the mailbox still fits.
+    const { px, side } = this.under;
+    if (px > 0.5 || side > 0.5) { this.camera.zoom = Math.min(1, Math.max(0.5, ((h - px) / h) * 1.72)); this.camera.setViewOffset(w, h, -side / 2, px / 2, w, h); } else if (this.camera.view?.enabled) { this.camera.zoom = 1; this.camera.clearViewOffset(); } }
   ambient(rate: number) { this.amb = rate; this.nextAmb = this.fw.time + 0.4; }
   /** Write in sparks. Pass null to let them go out. at: 0 top of the sky, 1 lower. */
   write(text: string | null, o: { height?: number; y?: number; dur?: number } = {}) {
@@ -141,7 +151,7 @@ export class Night implements Stage {
   beforeShow() { this.stop(); this.fw.clear(); this.restore(); this.ambient(0); this.view('mailbox', 0); }
   stop() { this.tl?.kill(); this.tl = undefined; for (const i of this.items) gsap.killTweensOf([i.sheet.mesh.position, i.sheet.mesh.rotation]); }
   setActive(on: boolean) { if (on === this.active) return; this.active = on; if (on) { this.settle = 0; this.last = performance.now(); this.loop(this.last); } else cancelAnimationFrame(this.raf); }
-  private loop = (now: number) => { if (!this.active || !this.ready) return; this.raf = requestAnimationFrame(this.loop); if (now - this.last < 10) return; /* 120 Hz screens: 60 frames a second is plenty */ const raw = (now - this.last) / 1000; this.last = now; this.frame(Math.min(raw, 0.12)); this.adapt(raw); };
+  private loop = (now: number) => { if (!this.active || !this.ready) return; this.raf = requestAnimationFrame(this.loop); if (now - this.last < 10) return; /* 120 Hz screens: 60 frames a second is plenty */ const raw = (now - this.last) / 1000; this.last = now; this.adapt(raw); /* before drawing: a new size wipes the canvas */ this.frame(Math.min(raw, 0.12)); };
   /** Drop resolution, then bloom, if a phone cannot keep up. */
   private adapt(dt: number) {
     if (document.hidden || dt > 0.25) return; if (++this.settle < 30) { this.pace = 16; return; } // the first frames are always slow
@@ -152,8 +162,8 @@ export class Night implements Stage {
     if (this.amb && !this.reduced && this.fw.time > this.nextAmb) { this.nextAmb = this.fw.time + (1.5 + Math.random() * 1.6) / this.amb; const L = this.items.length ? this.items[Math.floor(Math.random() * this.items.length)].letter : null, to = this.skyPoint(Math.floor(Math.random() * 9), 9); to.z -= 4; this.fw.rocket(new THREE.Vector3(to.x * 0.8, -5, to.z), to, 1.1); const col = L?.style.color ?? '#F3B73B', sh = L?.shell ?? 'peony'; gsap.delayedCall(1.1, () => this.active && this.fw.burst(to, Math.random() < 0.3 ? 'willow' : sh, col, 2.6 + Math.random() * 1.3)); }
     this.fw.update(dt); this.sparks.uniforms.uTime.value = this.fw.time; this.sky.update(this.fw); const c = new THREE.Vector3(), dir = new THREE.Vector3(0, 0, 0); let sum = 0;
     for (const f of this.fw.flashes) { const k = this.fw.intensity(f); sum += k; c.x += f.color.r * k; c.y += f.color.g * k; c.z += f.color.b * k; dir.addScaledVector(f.pos, k); }
-    this.city.u.uFlash.value.copy(c); if (sum > 0.002) { this.burst.intensity = Math.min(sum, 2.2) * 2.3; this.burst.color.setRGB(c.x / sum, c.y / sum, c.z / sum); dir.divideScalar(sum); dir.z = Math.max(dir.z, -9); this.burst.position.copy(dir.normalize().multiplyScalar(14)).add(this.burst.target.position); if (this.burst.position.z < -9) this.burst.position.z = -9; } else this.burst.intensity = 0;
-    const t = this.fw.time; this.parol.rotation.y = Math.sin(t * 0.7) * 0.35; this.parol.rotation.z = Math.sin(t * 0.9 + 1) * 0.035; this.camera.lookAt(this.look.x + Math.sin(t * 0.31) * 0.012, this.look.y + Math.sin(t * 0.43) * 0.01, this.look.z); this.sparks.points.lookAt(this.camera.position);
+    this.place.flash?.(c); if (sum > 0.002) { this.burst.intensity = Math.min(sum, 2.2) * 2.3; this.burst.color.setRGB(c.x / sum, c.y / sum, c.z / sum); dir.divideScalar(sum); dir.z = Math.max(dir.z, -9); this.burst.position.copy(dir.normalize().multiplyScalar(14)).add(this.burst.target.position); if (this.burst.position.z < -9) this.burst.position.z = -9; } else this.burst.intensity = 0;
+    const t = this.fw.time; if (!this.reduced) { this.place.tick?.(t); for (const x of this.things.values()) x.tick?.(t); } this.parol.rotation.y = Math.sin(t * 0.7) * 0.35; this.parol.rotation.z = Math.sin(t * 0.9 + 1) * 0.035; this.camera.lookAt(this.look.x + Math.sin(t * 0.31) * 0.012, this.look.y + Math.sin(t * 0.43) * 0.01, this.look.z); this.sparks.points.lookAt(this.camera.position);
     // Shadows are a second and third drawing of everything. So the street lamp and the fireworks take turns, and a firework only casts one while you'd notice it.
     this.tock ^= 1; if (this.tock) this.street.shadow.needsUpdate = true; else if (sum > 0.04) this.burst.shadow.needsUpdate = true; this.composer.render(dt); this.onFrame?.(this.canvas);
   }
@@ -167,7 +177,7 @@ export class Night implements Stage {
     try {
       items.forEach(({ i }, k) => { i.sheet.mesh.visible = k < lying.length; if (blank[k]) i.sheet.mat.map = blank[k]; }); if (!lying.length) this.bundle.visible = false; this.box.door.rotation.x = this.box.flag.rotation.x = 0; this.sparks.uniforms.uAlpha.value = 0; this.amb = 0; this.fw.onBang = this.onFrame = undefined; this.fw.clear();
       let left = Math.max(0, ...o.bursts.map((b) => b.age)); const all = left; o.bursts.forEach((b) => this.fw.burst(new THREE.Vector3(...b.at), b.shell, b.color, b.r, all - b.age)); while (left > 0) { this.fw.update(Math.min(left, 1 / 30)); left -= 1 / 30; }
-      this.camera.position.set(...o.p); this.look.set(...o.t); this.bloom.enabled = true; this.renderer.setPixelRatio(1); this.renderer.setSize(W, H, false); this.composer.setPixelRatio(1); this.composer.setSize(W, H); this.camera.clearViewOffset(); this.camera.aspect = W / H; this.camera.fov = 42; this.camera.updateProjectionMatrix(); this.fw.uniforms.uPx.value = H / (2 * Math.tan((42 * Math.PI) / 360));
+      this.camera.position.set(...o.p); this.look.set(...o.t); this.bloom.enabled = true; this.renderer.setPixelRatio(1); this.renderer.setSize(W, H, false); this.composer.setPixelRatio(1); this.composer.setSize(W, H); this.camera.zoom = 1; this.camera.clearViewOffset(); this.camera.aspect = W / H; this.camera.fov = 42; this.camera.updateProjectionMatrix(); this.fw.uniforms.uPx.value = H / (2 * Math.tan((42 * Math.PI) / 360));
       this.street.shadow.needsUpdate = this.burst.shadow.needsUpdate = true; this.frame(0.001); g.drawImage(this.canvas, 0, 0, W, H); // same task as the drawing, or the picture is already gone
     } finally {
       for (const { i, seen, map } of items) { i.sheet.mesh.visible = seen; i.sheet.mat.map = map; } blank.forEach((t) => t.dispose()); this.bundle.visible = tied; this.box.door.rotation.x = door; this.box.flag.rotation.x = flag; this.sparks.uniforms.uAlpha.value = alpha; this.amb = amb; this.nextAmb = this.fw.time + 0.4; this.fw.onBang = bang; this.onFrame = each; this.bloom.enabled = bloom; this.fw.clear(); this.camera.position.copy(pos); this.look.copy(look); this.street.shadow.needsUpdate = true; this.resize(); this.composer.render(0.001);

@@ -59,7 +59,7 @@ Built on Dec 26. What's still open needs the real apps and the Supabase dashboar
 ## The look, decided (Dec 26)
 **The 3D rooftop stays.** People the owner asked preferred it over the all-scrapbook try-out, which is gone from the code (it's in the history, commit `1ac0fab`).
 - [x] The panel for making a mailbox no longer covers the mailbox on phones
-- [ ] More Filipino, and more to choose: other places for the mailbox to stand, painted doors, things around it, and changing all of it later
+- [x] More Filipino, and more to choose: four places for the mailbox to stand (rooftop, street with a jeepney, province, beach), painted doors, things around it, and changing all of it later. Built and tried on the laptop; **not yet on real phones**
 
 ## 5. Polish and freeze (Wed 30)
 - [ ] **Centre-align the UI** (everything handwritten inside a letter stays as written)

@@ -115,6 +115,20 @@ export function drawOpened(s: EnvelopeStyle, l?: { greeting: string; message: st
   g.drawImage(drawWax(s.stamp, waxColor(s), 58), W / 2 - 72, 12); return c;
 }
 
+/* ---------- the mailbox door ---------- */
+/** What is painted on the door, around the name in the middle. Clear where the enamel shows. `ground` is the colour of the mailbox. */
+export function drawDoor(kind: string, ground: string, W = 512) {
+  const H = Math.round(W * 0.8667), [c, g] = canvas(W, H), u = W / 512, pale = luminance(ground) > 0.3, A = pale ? '#B3261A' : '#F7F1E1', B = pale ? '#1F4E9E' : luminance(ground) > 0.12 ? '#8C1C10' : '#F0B73A', r = rng(5); g.scale(u, u); const w = 512, h = 444; g.lineCap = g.lineJoin = 'round';
+  // Inside the pressed rim: straight sides, round top.
+  g.beginPath(); g.moveTo(46, h - 46); g.lineTo(46, 256); g.arc(256, 256, 210, Math.PI, 0); g.lineTo(466, h - 46); g.closePath(); g.clip();
+  const star = (x: number, y: number, R: number, a: number, col: string) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i < 10; i++) { const q = a + (i * Math.PI) / 5, k = i % 2 ? R * 0.42 : R; g.lineTo(x + Math.sin(q) * k, y - Math.cos(q) * k); } g.closePath(); g.fill(); };
+  if (kind === 'sun') { for (let i = 0; i < 13; i++) { const a = Math.PI + ((i + 0.5) / 13) * Math.PI, d = 0.078; g.fillStyle = i % 2 ? B : A; g.beginPath(); g.moveTo(256 + Math.cos(a - d * 0.5) * 92, 176 + Math.sin(a - d * 0.5) * 72); g.lineTo(256 + Math.cos(a - d) * 300, 176 + Math.sin(a - d) * 300); g.lineTo(256 + Math.cos(a + d) * 300, 176 + Math.sin(a + d) * 300); g.lineTo(256 + Math.cos(a + d * 0.5) * 92, 176 + Math.sin(a + d * 0.5) * 72); g.closePath(); g.fill(); } g.fillStyle = B; g.beginPath(); g.ellipse(256, 168, 66, 50, 0, Math.PI, 0); g.fill(); for (const [y, t, col] of [[338, 13, A], [360, 7, B], [376, 20, A]] as const) { g.fillStyle = col; g.fillRect(0, y, w, t); } }
+  if (kind === 'stars') { for (const [x, y, R] of [[256, 96, 34], [168, 122, 18], [344, 122, 18], [106, 178, 13], [406, 178, 13], [214, 146, 9], [300, 150, 9], [92, 344, 16], [164, 366, 22], [256, 356, 15], [348, 368, 22], [420, 344, 16]]) star(x, y, R, (r() - 0.5) * 0.7, r() > 0.4 ? A : B); }
+  if (kind === 'flowers') { const leafy = pale ? '#1E6B4A' : '#8FC79A'; for (let i = 0; i <= 10; i++) { const a = Math.PI * (1 + i / 10), x = 256 + Math.cos(a) * 176, y = 250 + Math.sin(a) * 176; leaf(g, x, y, 34, a + 1.9, leafy); leaf(g, x, y, 30, a - 1.2, leafy); } for (let i = 0; i <= 10; i++) { const a = Math.PI * (1 + i / 10); blossom(g, 256 + Math.cos(a) * 176, 250 + Math.sin(a) * 176, i % 2 ? 17 : 24, i, i % 2 ? '#FFE9A8' : '#FFFDF4'); } for (let i = 0; i < 9; i++) { const x = 92 + i * 41; leaf(g, x, 366, 30, i % 2 ? -0.7 : 0.6, leafy); blossom(g, x, 364, i % 2 ? 15 : 21, i, i % 2 ? '#FFE9A8' : '#FFFDF4'); } }
+  if (kind === 'banig') { const n = 15; for (let j = 0; j * n < h; j++) { const y = j * n; if (y > 146 && y < 316) continue; for (let i = 0; i * n < w; i++) { const k = (Math.abs((i % 12) - 6) + Math.abs((j % 12) - 6)) % 6; if (k > 3) continue; g.globalAlpha = (i + j) % 2 ? 1 : 0.84; g.fillStyle = k < 2 ? A : B; g.fillRect(i * n + 1, y + 1, n - 2, n - 2); } } g.globalAlpha = 1; }
+  g.setTransform(1, 0, 0, 1, 0, 0); rough(g, W, H, 9, 360); return c;
+}
+
 /* ---------- the letter ---------- */
 export const LETTER_PAD = 26, LETTER_LINE = 28;
 export function drawLetter(l: { greeting: string; message: string; hand: Hand; ink: string }, w: number, h: number, k = 3) {

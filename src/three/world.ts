@@ -1,22 +1,22 @@
 /** The rooftop: sky, city, water tank, string of bulbs, floor and the steel mailbox. All geometry, no image files. */
 import * as THREE from 'three';
 import type { Fireworks } from './fireworks';
-import { rng } from '../lib/draw';
+import { drawDoor, rng } from '../lib/draw';
 const NOISE = `float hh(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
  float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}
  float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*ns(p);p=p*2.03+7.1;a*=.5;}return s;}`;
 export function makeSky() {
-  const u = { uTime: { value: 0 }, uP: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 1, 0)) }, uC: { value: Array.from({ length: 6 }, () => new THREE.Vector3()) } };
+  const u = { uTime: { value: 0 }, /** 0: city smoke. 1: a clear night far from town, with more stars. */ uClear: { value: 0 }, uP: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 1, 0)) }, uC: { value: Array.from({ length: 6 }, () => new THREE.Vector3()) } };
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(150, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: u,
     vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: NOISE + `varying vec3 vD; uniform float uTime; uniform vec3 uP[6]; uniform vec3 uC[6];
-     void main(){ vec3 d=normalize(vD); float y=max(d.y,0.); vec3 q=d*vec3(2.6,5.,2.6)+vec3(uTime*.012,0.,0.); float n=fbm(q+fbm(q*1.7)*1.1); float smoke=smoothstep(.3,.78,n);
-      vec3 c=mix(vec3(.088,.05,.036),vec3(.017,.018,.027),smoothstep(0.,.22,y)); c=mix(c,vec3(.0045,.0065,.012),smoothstep(.16,.75,y));
-      c*=.62+smoke*.95*(1.-y*.5); vec3 g0=d*330., g=floor(g0); float st=step(.9982,hh(g))*smoothstep(.32,.05,length(fract(g0)-.5)); c+=st*smoothstep(.12,.5,y)*(1.-smoke)*vec3(.5,.5,.55)*(.6+.4*sin(uTime*2.+hh(g.zxy)*50.));
+     uniform float uClear; void main(){ vec3 d=normalize(vD); float y=max(d.y,0.); vec3 q=d*vec3(2.6,5.,2.6)+vec3(uTime*.012,0.,0.); float n=fbm(q+fbm(q*1.7)*1.1); float smoke=smoothstep(.3,.78,n)*(1.-.62*uClear);
+      vec3 c=mix(vec3(.088,.05,.036),vec3(.017,.018,.027),smoothstep(0.,.22,y)); c=mix(c,vec3(.02,.03,.055)*(1.-y*.5),uClear*.8); c=mix(c,vec3(.0045,.0065,.012),smoothstep(.16,.75,y));
+      c*=.62+smoke*.95*(1.-y*.5); vec3 g0=d*330., g=floor(g0); float st=step(.9982-.0035*uClear,hh(g))*smoothstep(.32,.05,length(fract(g0)-.5)); c+=st*smoothstep(.12,.5,y)*(1.-smoke)*vec3(.5,.5,.55)*(1.+uClear*.5)*(.6+.4*sin(uTime*2.+hh(g.zxy)*50.));
       for(int i=0;i<6;i++){ float a=1.-dot(d,uP[i]); c+=uC[i]*(exp(-a*42.)*(.015+smoke*.16)+exp(-a*7.)*(.003+smoke*.012)); }
       gl_FragColor=vec4(c,1.); }` }));
   mesh.renderOrder = -10; mesh.frustumCulled = false;
-  return { mesh, update(fw: Fireworks) { u.uTime.value = fw.time; for (let i = 0; i < 6; i++) { const f = fw.flashes[i]; if (f) { u.uP.value[i].copy(f.pos).normalize(); const k = fw.intensity(f); u.uC.value[i].set(f.color.r * k, f.color.g * k, f.color.b * k); } else u.uC.value[i].set(0, 0, 0); } } };
+  return { mesh, u, update(fw: Fireworks) { u.uTime.value = fw.time; for (let i = 0; i < 6; i++) { const f = fw.flashes[i]; if (f) { u.uP.value[i].copy(f.pos).normalize(); const k = fw.intensity(f); u.uC.value[i].set(f.color.r * k, f.color.g * k, f.color.b * k); } else u.uC.value[i].set(0, 0, 0); } } };
 }
 export function makeCity() {
   const r = rng(29), N = 150, geo = new THREE.BoxGeometry(1, 1, 1); geo.translate(0, 0.5, 0); const u = { uFlash: { value: new THREE.Vector3() } };
@@ -29,7 +29,7 @@ export function makeCity() {
   for (let i = 0; i < N; i++) { const far = r(), z = -34 - far * 70, x = (r() - 0.5) * (44 + far * 130), low = r() < 0.62; o.position.set(x, -11, z); o.scale.set(3 + r() * 5, 9 + (low ? r() * 2.2 - 0.6 : 3 + r() * (4 + far * 13)), 3 + r() * 5); o.rotation.y = (r() - 0.5) * 0.3; o.updateMatrix(); m.setMatrixAt(i, o.matrix); }
   m.frustumCulled = false; return { mesh: m, u };
 }
-function noiseTexture(size: number, seed: number, paint: (g: CanvasRenderingContext2D, r: () => number) => void) { const c = document.createElement('canvas'); c.width = c.height = size; paint(c.getContext('2d')!, rng(seed)); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; }
+export function noiseTexture(size: number, seed: number, paint: (g: CanvasRenderingContext2D, r: () => number) => void) { const c = document.createElement('canvas'); c.width = c.height = size; paint(c.getContext('2d')!, rng(seed)); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; }
 export function makeRoof() {
   const g = new THREE.Group();
   const paint = (rough: boolean) => (c: CanvasRenderingContext2D, r: () => number) => { c.fillStyle = rough ? '#c4c4c4' : '#6b665f'; c.fillRect(0, 0, 512, 512); for (let i = 0; i < 5000; i++) { const v = rough ? 150 + r() * 100 : 70 + r() * 60; c.fillStyle = `rgba(${v},${v},${v - (rough ? 0 : 6)},.35)`; c.fillRect(r() * 512, r() * 512, 1 + r() * 3, 1 + r() * 3); } for (let i = 0; i < 16; i++) { const x = r() * 512, y = r() * 512, R = 30 + r() * 80, q = c.createRadialGradient(x, y, R * 0.4, x, y, R); q.addColorStop(0, rough ? 'rgba(40,40,40,.85)' : 'rgba(46,43,41,.5)'); q.addColorStop(1, 'rgba(60,60,60,0)'); c.fillStyle = q; c.beginPath(); c.ellipse(x, y, R, R * 0.6, r(), 0, 7); c.fill(); } };
@@ -70,12 +70,14 @@ export function makeMailbox(color: string, name: string) {
   const press = arch(w, h, 0.05); press.holes.push(arch(w, h, 0.058)); const rim = new THREE.Mesh(new THREE.ExtrudeGeometry(press, { depth: 0.006, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2, curveSegments: 40 }), enamel); rim.position.z = 0.018; door.add(rim);
   const latch = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.007, 10, 24, Math.PI), steel); latch.position.set(0, h - 0.045, 0.026); latch.rotation.x = 0.5; door.add(latch);
   const lc = document.createElement('canvas'); lc.width = 512; lc.height = 200; const lt = new THREE.CanvasTexture(lc); lt.colorSpace = THREE.SRGBColorSpace; lt.anisotropy = 8; const label = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.172), new THREE.MeshStandardMaterial({ map: lt, transparent: true, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 })); label.position.set(0, 0.215, 0.0215); door.add(label); g.add(door);
+  const deco = new THREE.Mesh(new THREE.ShapeGeometry(arch(w, h, 0.052), 24), new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -1 })); deco.position.z = 0.0208; deco.visible = false; door.add(deco); let art = 'plain';
+  const paintDoor = (kind: string, c: string) => { art = kind; const m = deco.material as THREE.MeshStandardMaterial; m.map?.dispose(); m.map = null; deco.visible = kind !== 'plain'; if (!deco.visible) return; const t = new THREE.CanvasTexture(drawDoor(kind, c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.set(1 / w, 1 / h); t.offset.set(0.5, 0); m.map = t; m.needsUpdate = true; };
   const flag = new THREE.Group(); flag.position.set(w / 2 + 0.012, 0.2, -0.16); const arm = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.34, 0.03), steel); arm.position.y = 0.15; const tab = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.1, 0.16), new THREE.MeshStandardMaterial({ color: '#F4EFE2', roughness: 0.5 })); tab.position.set(0, 0.27, -0.065); arm.castShadow = tab.castShadow = true; const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.02, 16), steel); bolt.rotation.z = Math.PI / 2; flag.add(arm, tab, bolt); g.add(flag);
   const woodT = noiseTexture(256, 8, (c, r) => { c.fillStyle = '#6a4a33'; c.fillRect(0, 0, 256, 256); for (let i = 0; i < 150; i++) { c.strokeStyle = `rgba(${30 + r() * 60},${20 + r() * 30},10,.35)`; c.lineWidth = 0.6 + r() * 2; const x = r() * 256; c.beginPath(); c.moveTo(x, 0); c.bezierCurveTo(x + r() * 12 - 6, 80, x + r() * 12 - 6, 170, x, 256); c.stroke(); } }); woodT.colorSpace = THREE.SRGBColorSpace;
   const wood = new THREE.MeshStandardMaterial({ map: woodT, roughness: 0.9, bumpMap: woodT, bumpScale: 0.6 }); const post = new THREE.Mesh(new THREE.BoxGeometry(0.11, BOX.y, 0.11), wood); post.position.set(0, -BOX.y / 2, -d / 2); const plank = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.04, d * 0.86), wood); plank.position.set(0, -0.025, -d / 2); post.castShadow = plank.castShadow = post.receiveShadow = true; g.add(post, plank);
   g.position.set(0, BOX.y + 0.045, 0.35);
   // Cream paint for the name, or dark on a light mailbox, so it can always be read.
-  let called = name; const light = (c: string) => new THREE.Color(c).getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace).l > 0.8 || /^#e0a021$/i.test(c); let dark = light(color);
+  let called = name, now = color; const light = (c: string) => new THREE.Color(c).getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace).l > 0.8 || /^#e0a021$/i.test(c); let dark = light(color);
   const paint = (n: string) => { called = n; const c = lc.getContext('2d')!; c.clearRect(0, 0, 512, 200); c.fillStyle = dark ? '#2A1D14' : '#F7F1E1'; c.textAlign = 'center'; let f = 150; do { c.font = `700 ${f}px "Familjen Grotesk Variable"`; f -= 6; } while (c.measureText(n).width > 480); c.fillText(n, 256, 100 + f * 0.36); const r = rng(6); c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 240; i++) { c.globalAlpha = r() * 0.55; c.beginPath(); c.arc(r() * 512, r() * 200, r() * 2.2, 0, 7); c.fill(); } c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; lt.needsUpdate = true; }; paint(name);
-  return { group: g, door, flag, paint, setColor: (c: string) => { enamel.color.set(c); if (light(c) !== dark) { dark = !dark; paint(called); } } };
+  return { group: g, door, flag, paint, setDoor: (kind: string) => { if (kind !== art) paintDoor(kind, now); }, setColor: (c: string) => { if (c === now) return; now = c; enamel.color.set(c); if (art !== 'plain') paintDoor(art, c); if (light(c) !== dark) { dark = !dark; paint(called); } } };
 }

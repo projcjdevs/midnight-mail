@@ -1,6 +1,6 @@
 'use client';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { grainTile, loadFonts } from '../lib/draw'; import type { MakeBook, MakeEnvelope, Stage } from '../lib/stage'; import { useStore } from '../lib/store'; import { bang, pauseAll, setSound, sfx, unlock } from '../lib/sound'; import type { Letter } from '../lib/types';
+import { grainTile, loadFonts } from '../lib/draw'; import type { MakeBook, MakeEnvelope, Stage } from '../lib/stage'; import { useStore } from '../lib/store'; import { bang, pauseAll, setSound, sfx, unlock } from '../lib/sound'; import type { Letter } from '../lib/types'; import type { Look } from '../lib/mailbox';
 export type Route = 'home' | 'mailbox' | 'write' | 'peek' | 'to';
 export const Go = createContext<(r: Route) => void>(() => {}); export const useGo = () => useContext(Go);
 export const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -12,17 +12,17 @@ export function useAtmosphere() {
 /** There is one rooftop, and it moves from page to page: building it takes a phone seconds. Paused while no page shows it, and taken down for good after a minute of that. */
 let roof: Stage | 'flat' | null = null, closing: ReturnType<typeof setTimeout> | undefined;
 const takeDown = () => { const n = roof; if (!n || n === 'flat') return; roof = null; n.dispose(); };
-type MakeStage = (c: HTMLCanvasElement, o: { name: string; color: string; letters: Letter[]; reduced?: boolean }, wanted: () => boolean) => Promise<Stage | null>;
+type MakeStage = (c: HTMLCanvasElement, o: { name: string; color: string; look: Look; letters: Letter[]; reduced?: boolean }, wanted: () => boolean) => Promise<Stage | null>;
 /** Fetched as soon as the page's own code runs, not after it has drawn. */
 const code = (): Promise<MakeStage> => import('../three/night').then((m) => m.Night.make);
 export const envelopeCode = (): Promise<MakeEnvelope> => import('../three/stationery').then((m) => (...a) => new m.Stationery(...a));
 export const bookCode = (): Promise<MakeBook> => import('../three/scrapbook').then((m) => (...a) => new m.Scrapbook(...a));
 if (typeof window !== 'undefined' && !/write|privacy/.test(location.pathname)) void code().catch(() => {});
 /** Mounts the rooftop in a box. Gives null until it exists, or 'flat' when this device has no WebGL; then whether it can be seen yet. `first` replaces the store's name and letters. */
-export function useNight(first?: { name: string; letters: Letter[] }) {
+export function useNight(first?: { name: string; look?: Look; letters: Letter[] }) {
   const ref = useRef<HTMLDivElement>(null), [night, setNight] = useState<Stage | 'flat' | null>(null), [lit, setLit] = useState(() => roof !== null);
   useLayoutEffect(() => { // before the page is painted, so the mailbox never blinks between pages
-    let mine: Stage | undefined, dead = false; clearTimeout(closing); const s = useStore.getState(), o = { name: first?.name ?? s.owner, color: s.color, letters: first?.letters ?? s.letters };
+    let mine: Stage | undefined, dead = false; clearTimeout(closing); const s = useStore.getState(), o = { name: first?.name ?? s.owner, color: s.color, look: first?.look ?? s.look, letters: first?.letters ?? s.letters };
     const take = (n: Stage) => { mine = n; n.onBang = (k, p, x, sh) => { if (n.active) bang(k, p, x, sh); }; n.onLand = () => sfx('land', { gain: 0.5 }); n.onPiece = () => sfx('paper', { gain: 0.22, rate: 1.2 }); setNight(n); void n.whenReady.then(() => { if (!dead) setLit(true); }); }, flat = () => { setNight('flat'); setLit(true); };
     if (roof === 'flat') flat(); else if (roof) { roof.move(ref.current!, o); take(roof); }
     else void Promise.all([code(), loadFonts()]).then(async ([make]) => { if (dead || !ref.current) return; const c = document.createElement('canvas'); ref.current.append(c);

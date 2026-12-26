@@ -39,7 +39,7 @@ Slug: the name plus 5 random characters, like `ana-7k2fq`, with no look-alike le
 ## API
 | Route | Uses |
 |---|---|
-| `POST /api/mailbox`, `PATCH`, `DELETE` | make, change (name, colour, count, accepting, show state), delete everything |
+| `POST /api/mailbox`, `PATCH`, `DELETE` | make, change (name, colour, look, count, accepting, show state), delete everything |
 | `GET /api/mailbox` | `owner_mailbox()`. `?rehearsal` (here and on `PATCH`) means your practice mailbox instead of the real one |
 | `GET /api/session/google`, `POST` | off to Google; back again, trading its token for our own HttpOnly cookie |
 | `GET /api/session`, `DELETE` | first name of whoever is signed in; sign out |
