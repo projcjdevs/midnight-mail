@@ -31,6 +31,22 @@ export function useNight(first?: { name: string; look?: Look; letters: Letter[] 
   }, []); // eslint-disable-line
   return [ref, night, lit] as const;
 }
+/** How many things lie on top of each page part, and how to take the top one away. The phone's Back button does that instead of leaving the page. Each one is an entry in the browser's history, all with the same address. */
+const piles: { n: number; close: () => void }[] = []; let moving = false, soon: ReturnType<typeof setTimeout> | undefined;
+const deep = () => Number(history.state?.layer) || 0, open = () => piles.reduce((n, p) => n + p.n, 0);
+const settle = (ms = 0) => { clearTimeout(soon); soon = setTimeout(() => { if (moving) return; const d = open() - deep(); for (let i = 0; i < d; i++) history.pushState({ ...history.state, layer: deep() + 1 }, ''); if (d < 0) { moving = true; history.go(d); setTimeout(() => { moving = false; }, 600); } }, ms); };
+if (typeof window !== 'undefined') addEventListener('popstate', () => { if (moving) { moving = false; return settle(); } if (open() > deep()) piles.findLast((p) => p.n)?.close(); settle(150); });
+export function useBack(n: number, close: () => void) {
+  const f = useRef(close), me = useRef({ n: 0, close: () => f.current() }).current; f.current = close;
+  useEffect(() => { me.n = n; settle(); }, [n, me]); useEffect(() => { piles.push(me); return () => { piles.splice(piles.indexOf(me), 1); settle(); }; }, [me]);
+}
+/** Every dialog closes on Escape, so Back can use that. */
+export const escape = () => { dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); };
+/** For a dialog: nothing beneath it can be reached with Tab or a screen reader, and afterwards you are back on the button that opened it. */
+export function useOver<T extends HTMLElement>() {
+  const el = useRef<T>(null), from = useRef<Element | null>(undefined); if (from.current === undefined) from.current = document.activeElement;
+  useLayoutEffect(() => { const e = el.current, under = [...(e?.parentElement?.children ?? [])].filter((x): x is HTMLElement => x !== e && x instanceof HTMLElement && !x.inert); for (const x of under) x.inert = true; return () => { for (const x of under) x.inert = false; const b = from.current; if (b instanceof HTMLElement && b.isConnected && (document.activeElement === document.body || e?.contains(document.activeElement))) b.focus({ preventScroll: true }); }; }, []); return el;
+}
 /** The time, kept fresh while `ms` isn't 0. */
 export function useNow(ms = 250) { const [t, set] = useState(() => Date.now()); useEffect(() => { if (!ms) return; set(Date.now()); const i = setInterval(() => set(Date.now()), ms); return () => clearInterval(i); }, [ms]); return t; }
 export const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;

@@ -12,6 +12,15 @@ export function Dress({ night, steps, at, onAt, end, busy, err, back, onBack, on
 }
 /** While a panel covers the bottom of the screen, the mailbox moves up into what is left. On a phone held sideways the panel stands beside it instead. */
 export const SIDEWAYS = '(max-height:500px) and (min-width:560px)'; // the same words as in globals.css
+/** The notes leave a gap: the mailbox and the mail around it go in there. On a laptop the notes lie beside it, so it can come closer. */
+const BESIDE = '(min-width:900px) and (min-height:560px)'; // the same words as in globals.css
+export function useGap(night: Stage | null, page: React.RefObject<HTMLElement | null>, on: boolean) {
+  useEffect(() => {
+    const p = page.current; if (!night || !p || !on) return; const hero = p.querySelector('.hero'), at = hero ?? p, a = at.querySelector<HTMLElement>('.top'), b = at.querySelector<HTMLElement>('.foot'); if (!a || !b) return;
+    const tell = () => { const h = innerHeight; if (matchMedia(BESIDE).matches) night.between(h * 0.12, h * 0.95, 1.5, hero ? 0 : a.offsetLeft + a.offsetWidth); else if (matchMedia(SIDEWAYS).matches) night.room(0, a.getBoundingClientRect().right); else night.between(a.offsetTop + a.offsetHeight + 8, b.offsetTop - 14); };
+    const o = new ResizeObserver(tell); o.observe(a); o.observe(b); addEventListener('resize', tell); return () => { o.disconnect(); removeEventListener('resize', tell); night.room(0); };
+  }, [night, page, on]);
+}
 export function useRoom(night: Stage | null, el: React.RefObject<HTMLElement | null>) {
   useEffect(() => { const e = el.current; if (!night || !e) return; const tell = () => { const r = e.getBoundingClientRect(); if (matchMedia(SIDEWAYS).matches) night.room(0, r.right); else night.room(innerHeight - r.top); }, o = new ResizeObserver(tell); o.observe(e); addEventListener('resize', tell); tell(); return () => { o.disconnect(); removeEventListener('resize', tell); night.room(0); }; }, [night, el]);
 }

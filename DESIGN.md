@@ -24,6 +24,8 @@
 
 **Making a mailbox** happens on the mailbox itself. The panel stays low, one small step per tab, and the camera moves the mailbox into the space above it (`Dress.tsx`, `Night.room()`). On a phone held sideways the panel stands beside it. Nothing you're choosing may be hidden by the thing you choose it with.
 
+**Every mailbox screen** follows the same rule through `useGap()`: on a laptop the note and its buttons lie on the left and the mailbox stands to the right of them.
+
 **The front page** leaves a gap for the mailbox and the mail around it, and the camera fits them into it (`Night.between()`), so no note covers them. On a phone the gap is between the two notes. On a laptop the notes lie on either side and the mailbox comes closer, with envelopes and photos of the places around them.
 
 **Places and extras.** Rooftop, street with a jeepney, province, beach (`places.ts`); door designs (`drawDoor`); things around the box (`extras.ts`). They're built from simple solid shapes with one colour each, in one drawing call per material, and every place uses the same number of lights, so changing place never makes a phone stutter. Signs, food and patterns come from real Filipino streets and New Year's tables, never from souvenir clichés. Nothing may stand between the camera and the name on the door, or where the letters fly. A mailbox holds three extras at most (`EXTRAS_MAX`), so it stays a mailbox and not a sari-sari store. Real brands are never copied: the beer is our own “Pulang Kabayo” with our own horse. A new choice goes in the lists in `mailbox.ts`; the server refuses anything not on them.

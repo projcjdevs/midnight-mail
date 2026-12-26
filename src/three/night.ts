@@ -84,11 +84,11 @@ export class Night implements Stage {
   private size() { const p = this.canvas.parentElement; return [p?.clientWidth || 1, p?.clientHeight || 1] as const; }
   /** Something covers the bottom of the screen, or its left side: the mailbox moves out from under it. Little space left: step back a bit, so whatever sits on the mailbox still fits. */
   room(px: number, side = 0) { const h = this.size()[1], free = px <= 0.5 && side <= 0.5; this.aim(-side / 2, free ? 0 : px / 2, free ? 1 : Math.min(1, Math.max(0.5, ((h - px) / h) * 1.72))); }
-  /** Fits the mailbox and all the mail around it between two heights on the screen, `most` times as close at most. */
-  between(top: number, bottom: number, most = 1) {
+  /** Fits the mailbox and all the mail around it between two heights on the screen, to the right of `side`, `most` times as close at most. */
+  between(top: number, bottom: number, most = 1, side = 0) {
     const [w, h] = this.size(), c = new THREE.PerspectiveCamera(this.camera.fov, w / h), at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).project(c).y; c.position.set(...VIEWS.mailbox.p); c.lookAt(...VIEWS.mailbox.t); c.updateMatrixWorld();
     const up = at(0, 1.72, 0), low = at(CRATE.x, 0, CRATE.z + 0.28), z = Math.max(0.66, Math.min(most, (bottom - top) / (((up - low) * h) / 2))), tall = (z * (up - low) * h) / 2;
-    this.aim(0, h / 2 - (z * up * h) / 2 - (tall > bottom - top ? top : (top + bottom - tall) / 2), z); // no room for all of it: the mailbox comes first
+    this.aim(-side / 2, h / 2 - (z * up * h) / 2 - (tall > bottom - top ? top : (top + bottom - tall) / 2), z); // no room for all of it: the mailbox comes first
   }
   private lift() { const [w, h] = this.size(), { x, y, z } = this.under; if (Math.abs(x) > 0.25 || Math.abs(y) > 0.25 || Math.abs(z - 1) > 0.002) { this.camera.zoom = z; this.camera.setViewOffset(w, h, x, y, w, h); } else if (this.camera.view?.enabled) { this.camera.zoom = 1; this.camera.clearViewOffset(); } }
   ambient(rate: number) { this.amb = rate; this.nextAmb = this.fw.time + 0.4; }
