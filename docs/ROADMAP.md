@@ -42,15 +42,17 @@ Built on Dec 26 and rehearsed in two browsers on the laptop, one with its intern
 - [x] Fix the 14-letter limit in the show
 - [x] `npm run rehearse`: makes a test mailbox with 40 letters that opens in 3 minutes
 - [x] After the phone rehearsal (Dec 26): the mailbox is home after midnight, with the gallery one tap away; a picture of the mailbox to post before or after midnight; a picture of any envelope's outside
-- [ ] Google app set to In production; sign in with an account that isn't yours
+- [x] Google app set to In production; sign in with an account that isn't yours (Dec 26)
 - **Done when:** a full rehearsal works on two phones, one with the internet cut at 10 seconds to go. Then **share with friends**
 
 ## 4. Safe for strangers (Tue 29)
-- [ ] The daily job also removes uploads never sent (older than 3 hours) and files whose mailbox is gone. Until then, a busy mailbox clears its own
-- [ ] In-app browser screen (Messenger, Instagram, Facebook, TikTok). A first version sits where the Google button would be; not yet tried in the real apps
+Built on Dec 26. What's still open needs the real apps and the Supabase dashboard.
+- [x] The daily job (4 AM Manila) removes uploads never sent (older than 3 hours), files whose mailbox is gone, and old rate counts
+- [ ] In-app browser screen (Messenger, Instagram, Facebook, TikTok). Built: Android gets a button that opens the phone's browser, iPhones get told where the app's menu is, both can copy the link, and the server stops a too-early tap on the Google button. **Not yet tried in the real apps**
 - [ ] In Supabase: turn off email sign-in
-- [ ] Rate limits, hide, report, stop accepting, delete my mailbox
-- [ ] Daily job, storage warning, error pages in our own voice
+- [x] Rate limits, hide, report, stop accepting, hide the count, delete my mailbox
+- [x] Storage and reports at a glance with `npm run status`; error pages in our own voice
+- [x] The maker's credit, taped under the title
 - [x] Remove the preview menu and sample letters from the real mailbox
 - **Done when:** the checks in PLAN.md under "Abuse" and "Links opened inside" pass. Then **open to everyone**
 

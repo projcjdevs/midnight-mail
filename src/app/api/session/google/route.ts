@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto'; import { cookies } from 'next/headers'; import { env, NotSetUp, ownerMailbox } from '@/lib/server/db'; import { auth, busy } from '@/lib/server/session';
+import { createHash, randomBytes } from 'node:crypto'; import { cookies } from 'next/headers'; import { env, NotSetUp, ownerMailbox } from '@/lib/server/db'; import { auth, busy } from '@/lib/server/session'; import { insideApp } from '@/lib/inside';
 // Signing in is a plain trip to Google and back: no popup (iPhones cut those off halfway) and none of Google's scripts on our pages.
 const NONCE = 'mail-nonce', PATH = '/api/session/google', go = (to: string) => new Response(null, { status: 303, headers: { Location: to, 'Cache-Control': 'no-store' } });
 /** Where Google sends people back. It must be listed, letter for letter, in the Google client's redirect addresses. */
@@ -8,6 +8,7 @@ const cookie = (maxAge: number) => ({ httpOnly: true, secure: true, sameSite: 'n
 const hash = (raw: string) => createHash('sha256').update(raw).digest('hex');
 /** Off to Google. The nonce ties the answer to this browser: Google signs its hash, and only we and this browser have the original. */
 export async function GET(r: Request) {
+  if (insideApp(r.headers.get('user-agent') ?? '')) return go('/?sign-in=inside'); // tapped before the page could say it: Google would only show an error
   try {
     const to = back(r); if (new URL(to).host !== r.headers.get('host')) return go(to); // some other address of ours: Google only sends people back to the real one
     const jar = await cookies(), had = jar.get(NONCE)?.value, raw = had && /^[\w-]{43}$/.test(had) ? had : randomBytes(32).toString('base64url'); // kept while it lasts, so a second tab or the back button still works

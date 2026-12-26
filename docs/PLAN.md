@@ -47,8 +47,8 @@ Slug: the name plus 5 random characters, like `ana-7k2fq`, with no look-alike le
 | `POST /api/to/[slug]/media` | makes `media` rows and one-time upload links, up to 6 files at once. 90 requests an hour per address, 60 unsent files per mailbox |
 | `POST /api/to/[slug]/letters` | rebuilds the letter from known fields, checks its files really arrived, then `drop_letter()` |
 | `POST /api/letters/[id]` | `read_letter()`, then links for its photos and voice that die after 2 minutes. `{open:true}` marks it opened, `{words:false}` sends nothing back. Before midnight: 423 and the time left, nothing else. A POST, so no other site or link preview can open a letter |
-| `POST /api/letters/[id]/hide` | `hide_letter()`, with an optional report |
-| `GET /api/cron/daily` | Once a day: delete uploads never sent, clear old rate counts, note storage used. Also keeps the free database from being paused |
+| `POST /api/letters/[id]/hide` | `hide_letter()`, with an optional report. Can't be undone. Up to 30 reports an hour per owner |
+| `GET /api/cron/daily` | Once a day at 4 AM Manila, only with `CRON_SECRET`: delete uploads never sent and files whose mailbox is gone, clear old rate counts, note storage used. Also keeps the free database from being paused |
 
 Every response about letters is `Cache-Control: no-store`. Check every input on the server: patterns, colours, handwriting and slide types must be from our lists; the doodle must match `^[MLl0-9 -]*$`; everything a person typed is only ever shown as text.
 
