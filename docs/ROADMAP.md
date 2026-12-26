@@ -56,10 +56,10 @@ Built on Dec 26. What's still open needs the real apps and the Supabase dashboar
 - [x] Remove the preview menu and sample letters from the real mailbox
 - **Done when:** the checks in PLAN.md under "Abuse" and "Links opened inside" pass. Then **open to everyone**
 
-## The look, being decided (from Dec 26)
-The owner loves the site but the roof and the fireworks don't say "Midnight Mail" yet. Paper dressing on the 3D roof was tried and dropped: mixing the two didn't work. Now there is an all-scrapbook look with stop motion and no 3D, which only shows in a tab opened with `?look=scrap` (`?look=now` goes back). Everyone else still sees the first one.
-- [ ] The owner compares both on a phone and picks one, before friends get the link
-- [ ] If the scrapbook wins: make it the default, delete the old scene, remake `roof.webp`, `roof-wide.webp` and the link preview picture, update DESIGN.md, test on a cheap Android
+## The look, decided (Dec 26)
+**The 3D rooftop stays.** People the owner asked preferred it over the all-scrapbook try-out, which is gone from the code (it's in the history, commit `1ac0fab`).
+- [x] The panel for making a mailbox no longer covers the mailbox on phones
+- [ ] More Filipino, and more to choose: other places for the mailbox to stand, painted doors, things around it, and changing all of it later
 
 ## 5. Polish and freeze (Wed 30)
 - [ ] **Centre-align the UI** (everything handwritten inside a letter stays as written)

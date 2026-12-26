@@ -53,7 +53,7 @@ export class Night implements Stage {
     this.setName(o.name); this.setColor(o.color); this.untie(); this.setLetters(o.letters); this.beforeShow(); this.resize(); this.setActive(true);
   }
   private reduced: boolean; private ready = false; private gone = false;
-  resize() { const p = this.canvas.parentElement; if (!p) return; const w = p.clientWidth || 1, h = p.clientHeight || 1; this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(w, h, false); this.composer.setPixelRatio(this.dpr); this.composer.setSize(w, h); this.camera.aspect = w / h; this.camera.fov = w / h < 0.5 ? 45 : 42; this.camera.updateProjectionMatrix(); const px = (h * this.dpr) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)); this.fw.uniforms.uPx.value = px; this.sparks.uniforms.uPx.value = px; }
+  resize() { const p = this.canvas.parentElement; if (!p) return; const w = p.clientWidth || 1, h = p.clientHeight || 1; this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(w, h, false); this.composer.setPixelRatio(this.dpr); this.composer.setSize(w, h); this.camera.aspect = w / h; this.camera.fov = w / h < 0.5 ? 45 : 42; this.camera.updateProjectionMatrix(); this.lift(); const px = (h * this.dpr) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)); this.fw.uniforms.uPx.value = px; this.sparks.uniforms.uPx.value = px; }
   setName(n: string) { this.box.paint(n || ' '); } setColor(c: string) { this.box.setColor(c); }
   setLetters(ls: Letter[]) {
     // The same post as before (only read since): put it back where it lay instead of painting it all again.
@@ -65,6 +65,10 @@ export class Night implements Stage {
   }
   private restore() { this.untie(); for (const i of this.items) { const m = i.sheet.mesh; m.visible = true; m.position.copy(i.home); m.rotation.copy(i.rot); m.scale.setScalar(1); i.sheet.u.uRoll.value = 0; i.sheet.u.uHeat.value = 0; i.sheet.u.uBend.value = 0.35; } this.box.door.rotation.x = 0; this.box.flag.rotation.x = 0; }
   view(v: View, dur = 1.6) { const q = VIEWS[v]; gsap.killTweensOf([this.camera.position, this.look]); if (this.reduced || !dur) { this.camera.position.set(...q.p); this.look.set(...q.t); return; } gsap.to(this.camera.position, { x: q.p[0], y: q.p[1], z: q.p[2], duration: dur, ease: 'power3.inOut' }); gsap.to(this.look, { x: q.t[0], y: q.t[1], z: q.t[2], duration: dur, ease: 'power3.inOut' }); }
+  private under = { px: 0 };
+  room(px: number) { gsap.killTweensOf(this.under); if (this.reduced) { this.under.px = px; this.lift(); } else gsap.to(this.under, { px, duration: 0.55, ease: 'power3.out', onUpdate: () => this.lift() }); }
+  /** Draws the same view, only higher on the screen. */
+  private lift() { const p = this.canvas.parentElement, w = p?.clientWidth || 1, h = p?.clientHeight || 1; if (this.under.px > 0.5) this.camera.setViewOffset(w, h, 0, this.under.px / 2, w, h); else if (this.camera.view?.enabled) this.camera.clearViewOffset(); }
   ambient(rate: number) { this.amb = rate; this.nextAmb = this.fw.time + 0.4; }
   /** Write in sparks. Pass null to let them go out. at: 0 top of the sky, 1 lower. */
   write(text: string | null, o: { height?: number; y?: number; dur?: number } = {}) {
@@ -153,7 +157,7 @@ export class Night implements Stage {
     // Shadows are a second and third drawing of everything. So the street lamp and the fireworks take turns, and a firework only casts one while you'd notice it.
     this.tock ^= 1; if (this.tock) this.street.shadow.needsUpdate = true; else if (sum > 0.04) this.burst.shadow.needsUpdate = true; this.composer.render(dt); this.onFrame?.(this.canvas);
   }
-  get time() { return this.fw.time; } set onBang(f: Bang | undefined) { this.fw.onBang = f; } keepsake() { /* fireworks burn out here */ } clock() { /* no clock on this roof */ }
+  get time() { return this.fw.time; } set onBang(f: Bang | undefined) { this.fw.onBang = f; }
   salute(ls: Letter[]) { ls.slice(0, 5).forEach((l, i) => this.fw.burst(this.skyPoint(i * 2 + 1, 9), l.shell, l.style.color, 3.3, i * 0.16)); }
   /** One still picture, whatever size the phone's screen is. `mail` leaves that many envelopes lying around the box, with nobody's name on them. The rooftop goes on as it was. */
   async photo(W: number, H: number, o: { p: [number, number, number]; t: [number, number, number]; mail: number; bursts: { at: [number, number, number]; shell: Shell; color: string; r: number; age: number }[] }): Promise<HTMLCanvasElement | null> {
@@ -163,12 +167,12 @@ export class Night implements Stage {
     try {
       items.forEach(({ i }, k) => { i.sheet.mesh.visible = k < lying.length; if (blank[k]) i.sheet.mat.map = blank[k]; }); if (!lying.length) this.bundle.visible = false; this.box.door.rotation.x = this.box.flag.rotation.x = 0; this.sparks.uniforms.uAlpha.value = 0; this.amb = 0; this.fw.onBang = this.onFrame = undefined; this.fw.clear();
       let left = Math.max(0, ...o.bursts.map((b) => b.age)); const all = left; o.bursts.forEach((b) => this.fw.burst(new THREE.Vector3(...b.at), b.shell, b.color, b.r, all - b.age)); while (left > 0) { this.fw.update(Math.min(left, 1 / 30)); left -= 1 / 30; }
-      this.camera.position.set(...o.p); this.look.set(...o.t); this.bloom.enabled = true; this.renderer.setPixelRatio(1); this.renderer.setSize(W, H, false); this.composer.setPixelRatio(1); this.composer.setSize(W, H); this.camera.aspect = W / H; this.camera.fov = 42; this.camera.updateProjectionMatrix(); this.fw.uniforms.uPx.value = H / (2 * Math.tan((42 * Math.PI) / 360));
+      this.camera.position.set(...o.p); this.look.set(...o.t); this.bloom.enabled = true; this.renderer.setPixelRatio(1); this.renderer.setSize(W, H, false); this.composer.setPixelRatio(1); this.composer.setSize(W, H); this.camera.clearViewOffset(); this.camera.aspect = W / H; this.camera.fov = 42; this.camera.updateProjectionMatrix(); this.fw.uniforms.uPx.value = H / (2 * Math.tan((42 * Math.PI) / 360));
       this.street.shadow.needsUpdate = this.burst.shadow.needsUpdate = true; this.frame(0.001); g.drawImage(this.canvas, 0, 0, W, H); // same task as the drawing, or the picture is already gone
     } finally {
       for (const { i, seen, map } of items) { i.sheet.mesh.visible = seen; i.sheet.mat.map = map; } blank.forEach((t) => t.dispose()); this.bundle.visible = tied; this.box.door.rotation.x = door; this.box.flag.rotation.x = flag; this.sparks.uniforms.uAlpha.value = alpha; this.amb = amb; this.nextAmb = this.fw.time + 0.4; this.fw.onBang = bang; this.onFrame = each; this.bloom.enabled = bloom; this.fw.clear(); this.camera.position.copy(pos); this.look.copy(look); this.street.shadow.needsUpdate = true; this.resize(); this.composer.render(0.001);
     }
     return out;
   }
-  dispose() { this.gone = true; this.active = false; cancelAnimationFrame(this.raf); this.stop(); gsap.killTweensOf([this.camera.position, this.look]); this.ro.disconnect(); this.scene.traverse((x) => { const m = x as THREE.Mesh; m.geometry?.dispose(); for (const t of [m.material ?? []].flat()) { for (const v of Object.values(t)) if (v instanceof THREE.Texture) v.dispose(); t.dispose(); } }); this.scene.environment?.dispose(); this.composer.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); /* phones allow only a few of these at once */ }
+  dispose() { this.gone = true; this.active = false; cancelAnimationFrame(this.raf); this.stop(); gsap.killTweensOf([this.camera.position, this.look, this.under]); this.ro.disconnect(); this.scene.traverse((x) => { const m = x as THREE.Mesh; m.geometry?.dispose(); for (const t of [m.material ?? []].flat()) { for (const v of Object.values(t)) if (v instanceof THREE.Texture) v.dispose(); t.dispose(); } }); this.scene.environment?.dispose(); this.composer.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); /* phones allow only a few of these at once */ }
 }

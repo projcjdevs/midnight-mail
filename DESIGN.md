@@ -2,8 +2,6 @@
 
 **Two places.** Outside is a Manila rooftop on New Year's Eve: dark, smoky, lit by a parol and whatever just burst. Inside is the Media Noche table: mint polka-dot cloth under a warm lamp, with a scrapbook on it. You wait and watch outside; you read, write and remember inside.
 
-**A second look is being tried** (`src/scrap/`, only with `?look=scrap`): all scrapbook, no 3D. The mailbox stands on a brown page with a torn night sky, held down with tape: cut-out houses, a parol, a paper clock, bunting, a jeepney that carries the mail. Everything has a white cut edge and a small shadow, and moves in held steps, ten a second, like stop motion (`stop.ts`). A letter's firework is petals of its own envelope around its stamp. It stays on the page, sewn to the mailbox with thread, so the finished page is the year. No glow, no smoke, no smooth sliding.
-
 **Handmade, not interface.** Notes are torn paper held by washi tape. Main buttons are embossed label tape; small actions are strips of paper tape. The gallery is a black album page. If something could be paper, tape, ink or thread, it is.
 
 **Flat to 3D.** Scrapbook pieces start printed flat on the page, then lift, stand or spin. The envelope, the book and the bundle are real 3D objects wearing painted 2D paper.
@@ -23,6 +21,8 @@
 **Loading.** Never a black screen. Outside starts as a still picture of the empty rooftop (`public/roof.webp`, `roof-wide.webp`, made from the real scene) with bulbs that come on as the page really gets ready; the live rooftop fades in over it. If the rooftop's camera or lights change, make the pictures again.
 
 **Writing.** Each step has a title, one sentence saying what the reader will see, one main thing to do, and a bar at the bottom with back and one red button. Only one red button per screen, everywhere. The scrapbook is made by looking at it: small pictures of its real pages in order, tap one to change it below.
+
+**Making a mailbox** happens on the mailbox itself. The panel stays low, one small step per tab, and the camera moves the mailbox into the space above it (`Dress.tsx`, `Night.room()`). Nothing you're choosing may be hidden by the thing you choose it with.
 
 **The mailbox is home.** After the show, `/mailbox` opens on the rooftop with the mail lying around the box; one red button leads to the gallery, and the gallery always has a way back.
 

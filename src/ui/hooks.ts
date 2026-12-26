@@ -12,13 +12,11 @@ export function useAtmosphere() {
 /** There is one rooftop, and it moves from page to page: building it takes a phone seconds. Paused while no page shows it, and taken down for good after a minute of that. */
 let roof: Stage | 'flat' | null = null, closing: ReturnType<typeof setTimeout> | undefined;
 const takeDown = () => { const n = roof; if (!n || n === 'flat') return; roof = null; n.dispose(); };
-/** The look being tried out, all paper and stop motion: only in a tab that opened a link with ?look=scrap, until ?look=now. */
-export const scrapLook = () => { try { const q = new URLSearchParams(location.search).get('look'); if (q) sessionStorage.setItem('midnight-mail-look', q); const on = (q ?? sessionStorage.getItem('midnight-mail-look')) === 'scrap'; document.documentElement.classList.toggle('scraplook', on); return on; } catch { return false; } };
 type MakeStage = (c: HTMLCanvasElement, o: { name: string; color: string; letters: Letter[]; reduced?: boolean }, wanted: () => boolean) => Promise<Stage | null>;
 /** Fetched as soon as the page's own code runs, not after it has drawn. */
-const code = (): Promise<MakeStage> => (scrapLook() ? import('../scrap/page').then((m) => m.ScrapPage.make) : import('../three/night').then((m) => m.Night.make));
-export const envelopeCode = (): Promise<MakeEnvelope> => (scrapLook() ? import('../scrap/envelope').then((m) => (...a) => new m.ScrapEnvelope(...a)) : import('../three/stationery').then((m) => (...a) => new m.Stationery(...a)));
-export const bookCode = (): Promise<MakeBook> => (scrapLook() ? import('../scrap/book').then((m) => (...a) => new m.ScrapBook(...a)) : import('../three/scrapbook').then((m) => (...a) => new m.Scrapbook(...a)));
+const code = (): Promise<MakeStage> => import('../three/night').then((m) => m.Night.make);
+export const envelopeCode = (): Promise<MakeEnvelope> => import('../three/stationery').then((m) => (...a) => new m.Stationery(...a));
+export const bookCode = (): Promise<MakeBook> => import('../three/scrapbook').then((m) => (...a) => new m.Scrapbook(...a));
 if (typeof window !== 'undefined' && !/write|privacy/.test(location.pathname)) void code().catch(() => {});
 /** Mounts the rooftop in a box. Gives null until it exists, or 'flat' when this device has no WebGL; then whether it can be seen yet. `first` replaces the store's name and letters. */
 export function useNight(first?: { name: string; letters: Letter[] }) {
