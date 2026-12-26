@@ -20,6 +20,8 @@ const VIEWS: Record<View, { p: [number, number, number]; t: [number, number, num
 };
 /** This many envelopes fly, oldest first. With more, every other letter still goes off in its own colour. */
 const FLY = 12;
+/** From this many letters on, they go off two and more at a time, so a full mailbox doesn't mean a long wait. */
+const CROWD = 15;
 interface Item { sheet: Sheet; letter: Letter; home: THREE.Vector3; rot: THREE.Euler }
 export class Night {
   /** Resolves when the first picture can be drawn. */
@@ -75,7 +77,7 @@ export class Night {
   playShow(cb: { headline: () => void; done: () => void }) {
     this.stop(); this.restore(); this.fw.clear(); this.camera.position.set(...VIEWS.mailbox.p); this.look.set(...VIEWS.mailbox.t);
     if (this.reduced) { this.box.door.rotation.x = 1.9; this.items.forEach((i) => (i.sheet.mesh.visible = false)); this.view('sky', 0); cb.headline(); cb.done(); return; }
-    const tl = (this.tl = gsap.timeline()), n = this.items.length; tl.call(() => this.view('close', 1.1), [], 0); tl.to(this.box.flag.rotation, { x: -Math.PI / 2, duration: 0.5, ease: 'power2.in' }, 0.35); tl.to(this.box.door.rotation, { x: 1.95, duration: 1.25, ease: 'bounce.out' }, 0.7);
+    const tl = (this.tl = gsap.timeline()), n = this.items.length, pace = this.showPace(); tl.call(() => this.view('close', 1.1), [], 0); tl.to(this.box.flag.rotation, { x: -Math.PI / 2, duration: 0.5, ease: 'power2.in' }, 0.35); tl.to(this.box.door.rotation, { x: 1.95, duration: 1.25, ease: 'bounce.out' }, 0.7);
     // Everything on the floor is swept inside the box first, so all of it can come out of the door.
     const mouth = new THREE.Vector3(0, BOX.h * 0.42, -0.3).applyMatrix4(this.box.group.matrixWorld), front = new THREE.Vector3(0, BOX.h * 0.5, 0.75).applyMatrix4(this.box.group.matrixWorld);
     this.items.forEach((it, i) => { const m = it.sheet.mesh; tl.set(m, { visible: false }, 0.02); tl.call(() => { m.position.copy(mouth); m.rotation.set(-1.2, 0.42, 0); m.scale.setScalar(0.82); m.visible = true; it.sheet.u.uBend.value = 2.4; }, [], 1.3 + i * 0.13); });
@@ -84,29 +86,34 @@ export class Night {
       const m = it.sheet.mesh, u = it.sheet.u, t0 = 1.32 + i * 0.13, col = i % cols, row = Math.floor(i / cols), hang = new THREE.Vector3((col - (cols - 1) / 2) * 0.62 + (row % 2) * 0.14, 2.5 + (row % 3) * 0.5 + (col % 2) * 0.12, 1.35 - row * 0.12);
       const path = new THREE.CatmullRomCurve3([mouth, front, new THREE.Vector3(front.x * 0.6 + hang.x * 0.5, 2.0, 1.7), hang]), o = { k: 0 }; tl.to(o, { k: 1, duration: 1.55, ease: 'power2.out', onUpdate: () => { path.getPoint(o.k, m.position); } }, t0);
       tl.to(m.rotation, { x: 0.12 * Math.sin(i * 2), y: -6.283 + 0.25 * Math.sin(i * 1.7), z: 0.18 * Math.sin(i * 3.1), duration: 1.7, ease: 'power2.out' }, t0); tl.to(m.scale, { x: 1, y: 1, z: 1, duration: 0.8 }, t0); tl.to(u.uBend, { value: 0.8, duration: 1.4, ease: 'elastic.out(1,.45)' }, t0 + 0.4);
-      const gap = n > 8 ? 0.42 : 0.72, t1 = 4.0 + i * gap; tl.to(m.position, { y: `+=${0.05}`, duration: 0.9, ease: 'sine.inOut', yoyo: true, repeat: Math.max(1, Math.floor((t1 - t0 - 1.6) / 0.9)) }, t0 + 1.56);
+      const t1 = pace.at(i); tl.to(m.position, { y: `+=${0.05}`, duration: 0.9, ease: 'sine.inOut', yoyo: true, repeat: Math.max(1, Math.floor((t1 - t0 - 1.6) / 0.9)) }, t0 + 1.56);
       tl.to(u.uRoll, { value: 1, duration: 0.72, ease: 'power2.inOut' }, t1); tl.to(u.uBend, { value: 0, duration: 0.3 }, t1); tl.to(m.rotation, { x: 0, z: 0, y: `-=${6.283}`, duration: 0.95, ease: 'power2.inOut' }, t1); tl.to(u.uHeat, { value: 1, duration: 0.3, ease: 'power2.in' }, t1 + 0.6);
-      const to = this.skyPoint(i, n), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), fly = 1.15; let ride: ((u: number, o?: THREE.Vector3) => THREE.Vector3) | null = null; const f = { u: 0 };
+      const to = pace.crowd ? this.pairPoint(i) : this.skyPoint(i, n), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), fly = 1.15; let ride: ((u: number, o?: THREE.Vector3) => THREE.Vector3) | null = null; const f = { u: 0 };
       tl.call(() => { gsap.killTweensOf(m.position); ride = this.fw.rocket(m.position.clone(), to, fly); }, [], t1 + 0.95);
       tl.to(f, { u: 1, duration: fly, ease: 'none', onUpdate: () => { if (!ride) return; ride(f.u, a); ride(Math.min(1, f.u + 0.02), b); m.position.copy(a); dir.subVectors(b, a); if (dir.lengthSq() > 1e-6) m.quaternion.setFromUnitVectors(up, dir.normalize()); }, onComplete: () => { m.visible = false; } }, t1 + 0.95);
-      tl.call(() => this.fw.burst(to, it.letter.shell, it.letter.style.color, 3.9), [], t1 + 0.95 + fly);
+      tl.call(() => this.fw.burst(to, it.letter.shell, it.letter.style.color, pace.crowd ? 3.4 : 3.9, 0, pace.crowd ? 0.55 : 1), [], t1 + 0.95 + fly);
     });
-    const own = 4.0 + (n - 1) * (n > 8 ? 0.42 : 0.72) + 2.3, many = this.rest.length, all = this.restSeconds(), every = Math.ceil(many / Math.max(1, all * 5)), end = own + all;
-    this.rest.forEach((hex, i) => tl.call(() => { const p = this.skyPoint(i + n, 99); p.y += Math.sin(i * 4.3) * 1.4; this.fw.pop(p, hex, many > 60 ? 2 + (i % 3) * 0.3 : 2.7, i % every === 0); }, [], own - 0.2 + (i / many) * all));
+    const { own, all, beats, end } = pace, many = this.rest.length, every = Math.ceil(beats / Math.max(1, all * 5));
+    this.rest.forEach((hex, i) => tl.call(() => { const beat = Math.floor((i * beats) / many), first = !i || Math.floor(((i - 1) * beats) / many) !== beat, p = pace.crowd && many <= 60 ? this.pairPoint(i + n) : this.skyPoint(i + n, 99); p.y += Math.sin(i * 4.3) * 1.4; this.fw.pop(p, hex, many > 60 ? 2 + (i % 3) * 0.3 : 2.7, first && beat % every === 0, first ? (pace.crowd ? 0.35 : 0.45) : 0); }, [], own - 0.2 + (Math.floor((i * beats) / many) / beats) * all));
     this.items.slice(0, 5).forEach((it, i) => tl.call(() => { const p = this.skyPoint(i * 2 + 1, 9); this.fw.burst(p, i % 3 === 2 ? 'willow' : it.letter.shell, it.letter.style.color, 3.1); }, [], end + 0.75 + i * 0.3));
     tl.call(cb.headline, [], end + 1.5); tl.call(() => { this.ambient(0.6); cb.done(); }, [], end + 5.2);
   }
-  /** Time for the letters that don't fly as envelopes: quick, but never a blur. */
-  private restSeconds() { const r = this.rest.length; return r ? Math.min(15, 1 + r * 0.3) : 0; }
+  /** The same sky, shared by two: one on each side, so a pair never lands on top of each other. */
+  private pairPoint(i: number) { const p = this.skyPoint(i >> 1, 99), half = 11 * Math.tan((this.camera.fov * Math.PI) / 360) * 2 * this.camera.aspect * 0.8, side = Math.min(half * 0.62, 11); p.x = (i % 2 ? 1 : -1) * side * (0.35 + ((i * 0.618) % 1) * 0.6); if (i % 2) p.y += 1.2 * Math.sin(i * 2.3); return p; }
+  /** When everything happens: each envelope's launch, then the letters that don't fly as envelopes. Quick, but never a blur. */
+  private showPace() {
+    const n = this.items.length, r = this.rest.length, crowd = n + r >= CROWD, gap = crowd ? 0.42 : n > 8 ? 0.42 : 0.72, start = crowd ? 3.6 : 4, at = (i: number) => start + (crowd ? i >> 1 : i) * gap;
+    const all = !r ? 0 : crowd ? Math.min(8, 0.6 + r * 0.11) : 1 + r * 0.3, beats = crowd ? Math.max(1, Math.min(Math.ceil(r / 2), Math.round(all / 0.24))) : Math.max(1, r), own = at(Math.max(0, n - 1)) + 2.3; return { crowd, at, own, all, beats, end: own + all };
+  }
   /** How long playShow() takes. */
-  get showSeconds() { const n = this.items.length; return 4 + (n - 1) * (n > 8 ? 0.42 : 0.72) + 2.3 + this.restSeconds() + 5.2; }
+  get showSeconds() { return this.showPace().end + 5.2; }
   private untie() { for (const i of this.items) if (i.sheet.mesh.parent !== this.scene) this.scene.add(i.sheet.mesh); this.scene.add(this.bundle); this.pivot?.removeFromParent(); this.pivot = undefined; this.bundle.clear(); this.bundle.position.set(0, 0, 0); this.bundle.rotation.set(0, 0, 0); this.bundle.scale.setScalar(1); this.bundle.visible = true; }
   /** After the last firework: the spent kwitis drift down, unroll back into letters and settle in one pile, oldest on top. */
   gather(done: () => void) {
     this.stop(); this.untie(); const n = this.items.length, tl = (this.tl = gsap.timeline()), T = 0.011, top = CRATE.y + 0.006; this.ambient(0.35);
     const settle = (it: Item, i: number) => { const lv = n - 1 - i, m = it.sheet.mesh; m.visible = true; m.scale.setScalar(1); m.position.set(CRATE.x + Math.sin(i * 5.1) * 0.012, top + lv * T, CRATE.z + Math.cos(i * 3.7) * 0.01); m.rotation.set(-Math.PI / 2, 0, -0.16 + Math.sin(i * 7.3 + 1) * 0.1); it.sheet.u.uRoll.value = 0; it.sheet.u.uHeat.value = 0; it.sheet.u.uBend.value = 0.12; };
     if (this.reduced) { this.items.forEach(settle); this.twine(n * T); this.view('stack', 0); done(); return; }
-    this.view('stack', 3.4); const gap = n > 8 ? 0.2 : 0.36;
+    this.view('stack', 3.4); const gap = n + this.rest.length >= CROWD ? 0.12 : n > 8 ? 0.2 : 0.36;
     this.items.forEach((it, i) => { const lv = n - 1 - i, m = it.sheet.mesh, u = it.sheet.u, sx = Math.sin(i * 2.4 + 0.6) * 0.55, ph = i * 1.9, tx = CRATE.x + Math.sin(i * 5.1) * 0.012, tz = CRATE.z + Math.cos(i * 3.7) * 0.01, rz = -0.16 + Math.sin(i * 7.3 + 1) * 0.1, k = { v: 0 }, at = 0.5 + lv * gap;
       tl.call(() => { m.visible = true; m.scale.setScalar(1); u.uRoll.value = 1; u.uBend.value = 0; u.uHeat.value = 0.8; }, [], at); tl.to(u.uHeat, { value: 0, duration: 1.1 }, at + 0.1); tl.to(u.uRoll, { value: 0, duration: 1.05, ease: 'power2.inOut' }, at + 0.55); tl.to(u.uBend, { value: 1.7, duration: 0.6 }, at + 1.1); tl.to(u.uBend, { value: 0.12, duration: 0.7, ease: 'power2.out' }, at + 2.05);
       tl.to(k, { v: 1, duration: 2.7, ease: 'sine.inOut', onUpdate: () => { const v = k.v, q = 1 - v, sway = Math.sin(v * 10 + ph) * q; m.position.set(tx + sx * q * q + sway * 0.24, top + lv * T + 2.3 * q + Math.abs(sway) * 0.05, tz + 0.35 * q * Math.sin(ph) + Math.cos(v * 8 + ph) * q * 0.12); m.rotation.set(-Math.PI / 2 + q * (1.0 + 0.4 * Math.sin(ph)) + sway * 0.3, sway * 0.75, rz + q * 1.6 * Math.sin(ph + 1)); }, onComplete: () => { settle(it, i); this.onLand?.(); } }, at); });

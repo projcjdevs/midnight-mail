@@ -60,7 +60,7 @@ Everyone in the Philippines hits 12:00 in the same second, on a free database.
 
 ## Lots of letters
 - Up to 300 letters per mailbox. Covers are small, so the whole pile loads at once. Album images are drawn only when scrolled near.
-- In the show the oldest 12 fly as envelopes, every other letter goes off in its own colour in the finale, and the oldest letter ends on top. So "40 letters, 40 fireworks" is true.
+- In the show the oldest 12 fly as envelopes, every other letter goes off in its own colour in the finale, and the oldest letter ends on top. So "40 letters, 40 fireworks" is true. From 15 letters on (`CROWD`), they launch and burst in pairs or more, so 40 letters take about as long as 10.
 - Letters are read into the page's memory only, never the phone's storage. Closing the page forgets them.
 - Sending: `client_key` is made once per letter, so a retry on bad signal never sends twice. The draft is kept until the server says "sent".
 - "Write to someone else" keeps the sender's name, handwriting and envelope.

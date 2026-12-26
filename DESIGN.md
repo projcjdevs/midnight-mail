@@ -22,4 +22,4 @@
 
 **Writing.** Each step has a title, one sentence saying what the reader will see, one main thing to do, and a bar at the bottom with back and one red button. Only one red button per screen, everywhere. The scrapbook is made by looking at it: small pictures of its real pages in order, tap one to change it below.
 
-**Readable first.** White words need a solid dark backing, never bare polka dots. On coloured paper, use dark ink unless the paper is deep; on brown paper, always dark ink. Never grey something out by fading it.
+**Readable first.** White words need a solid dark backing, never bare polka dots. On coloured paper, use dark ink unless the paper is deep; on brown paper, always dark ink. Never grey something out by fading it. Paper stays paper on phones in dark mode: the page opts out of being repainted (`color-scheme` in globals.css and layout.tsx). Choices people should notice have a title and words, not only coloured dots.
