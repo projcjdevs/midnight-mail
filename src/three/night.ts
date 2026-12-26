@@ -78,13 +78,19 @@ export class Night implements Stage {
   }
   private restore() { this.untie(); for (const i of this.items) { const m = i.sheet.mesh; m.visible = true; m.position.copy(i.home); m.rotation.copy(i.rot); m.scale.setScalar(1); i.sheet.u.uRoll.value = 0; i.sheet.u.uHeat.value = 0; i.sheet.u.uBend.value = 0.35; } this.box.door.rotation.x = 0; this.box.flag.rotation.x = 0; }
   view(v: View, dur = 1.6) { const q = VIEWS[v]; gsap.killTweensOf([this.camera.position, this.look]); if (this.reduced || !dur) { this.camera.position.set(...q.p); this.look.set(...q.t); return; } gsap.to(this.camera.position, { x: q.p[0], y: q.p[1], z: q.p[2], duration: dur, ease: 'power3.inOut' }); gsap.to(this.look, { x: q.t[0], y: q.t[1], z: q.t[2], duration: dur, ease: 'power3.inOut' }); }
-  private under = { px: 0, side: 0 };
-  room(px: number, side = 0) { gsap.killTweensOf(this.under); if (this.reduced) { Object.assign(this.under, { px, side }); this.lift(); } else gsap.to(this.under, { px, side, duration: 0.55, ease: 'power3.out', onUpdate: () => this.lift() }); }
-  /** Draws the same view, only higher on the screen, or further right. */
-  private lift() {
-    const p = this.canvas.parentElement, w = p?.clientWidth || 1, h = p?.clientHeight || 1; // Little space left: step back a bit, so whatever sits on the mailbox still fits.
-    const { px, side } = this.under;
-    if (px > 0.5 || side > 0.5) { this.camera.zoom = Math.min(1, Math.max(0.5, ((h - px) / h) * 1.72)); this.camera.setViewOffset(w, h, -side / 2, px / 2, w, h); } else if (this.camera.view?.enabled) { this.camera.zoom = 1; this.camera.clearViewOffset(); } }
+  private under = { x: 0, y: 0, z: 1 };
+  /** Draws the same view, only moved on the screen, and from closer by or further back. */
+  private aim(x: number, y: number, z: number) { gsap.killTweensOf(this.under); if (this.reduced) { Object.assign(this.under, { x, y, z }); this.lift(); } else gsap.to(this.under, { x, y, z, duration: 0.55, ease: 'power3.out', onUpdate: () => this.lift() }); }
+  private size() { const p = this.canvas.parentElement; return [p?.clientWidth || 1, p?.clientHeight || 1] as const; }
+  /** Something covers the bottom of the screen, or its left side: the mailbox moves out from under it. Little space left: step back a bit, so whatever sits on the mailbox still fits. */
+  room(px: number, side = 0) { const h = this.size()[1], free = px <= 0.5 && side <= 0.5; this.aim(-side / 2, free ? 0 : px / 2, free ? 1 : Math.min(1, Math.max(0.5, ((h - px) / h) * 1.72))); }
+  /** Fits the mailbox and all the mail around it between two heights on the screen, `most` times as close at most. */
+  between(top: number, bottom: number, most = 1) {
+    const [w, h] = this.size(), c = new THREE.PerspectiveCamera(this.camera.fov, w / h), at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).project(c).y; c.position.set(...VIEWS.mailbox.p); c.lookAt(...VIEWS.mailbox.t); c.updateMatrixWorld();
+    const up = at(0, 1.72, 0), low = at(CRATE.x, 0, CRATE.z + 0.28), z = Math.max(0.66, Math.min(most, (bottom - top) / (((up - low) * h) / 2))), tall = (z * (up - low) * h) / 2;
+    this.aim(0, h / 2 - (z * up * h) / 2 - (tall > bottom - top ? top : (top + bottom - tall) / 2), z); // no room for all of it: the mailbox comes first
+  }
+  private lift() { const [w, h] = this.size(), { x, y, z } = this.under; if (Math.abs(x) > 0.25 || Math.abs(y) > 0.25 || Math.abs(z - 1) > 0.002) { this.camera.zoom = z; this.camera.setViewOffset(w, h, x, y, w, h); } else if (this.camera.view?.enabled) { this.camera.zoom = 1; this.camera.clearViewOffset(); } }
   ambient(rate: number) { this.amb = rate; this.nextAmb = this.fw.time + 0.4; }
   /** Write in sparks. Pass null to let them go out. at: 0 top of the sky, 1 lower. */
   write(text: string | null, o: { height?: number; y?: number; dur?: number } = {}) {

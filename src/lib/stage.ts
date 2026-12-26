@@ -8,7 +8,7 @@ export interface Stage {
   onBang?: Bang; onLand?: () => void; /** A piece of paper was put down. */ onPiece?: () => void; onFrame?: (c: HTMLCanvasElement) => void;
   move(host: HTMLElement, o: { name: string; color: string; look: Look; letters: Letter[] }): void; setActive(on: boolean): void; dispose(): void; stop(): void;
   setName(n: string): void; setColor(c: string): void; /** Where it stands, its door, and what lies around it. */ setLook(l: Look): void; setLetters(ls: Letter[]): void;
-  view(v: View, dur?: number): void; /** This many pixels at the bottom, or on the left, are covered by a panel: keep the mailbox out of them. */ room(px: number, side?: number): void; ambient(rate: number): void; write(text: string | null, o?: { height?: number; y?: number; dur?: number }): void; volley(hex: string, shell: Shell, n?: number): void;
+  view(v: View, dur?: number): void; /** This many pixels at the bottom, or on the left, are covered by a panel: keep the mailbox out of them. */ room(px: number, side?: number): void; /** Fit the mailbox and its mail between two heights on the screen. */ between(top: number, bottom: number, most?: number): void; ambient(rate: number): void; write(text: string | null, o?: { height?: number; y?: number; dur?: number }): void; volley(hex: string, shell: Shell, n?: number): void;
   playShow(cb: { headline: () => void; done: () => void }): void; readonly showSeconds: number; gather(done: () => void): void; untieAndOpen(done: () => void): void; tuck(done: () => void): void; beforeShow(): void; afterShow(): void;
   /** A few of them at once, for the picture of your year. */ salute(ls: Letter[]): void;
   photo(W: number, H: number, o: Shot): Promise<HTMLCanvasElement | null>;

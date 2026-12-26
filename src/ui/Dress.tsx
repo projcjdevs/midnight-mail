@@ -11,7 +11,7 @@ export function Dress({ night, steps, at, onAt, end, busy, err, back, onBack, on
     {err && <p className="err" role="alert">{err}</p>}<div className="way"><button type="button" className="strip" onClick={() => (any || !i ? onBack() : onAt(steps[i - 1].id))}>{any || !i ? back : 'back'}</button><button className="btn" disabled={busy || !!(last ? any && stuck : step.stuck)}>{last ? end : 'Next'}</button></div></form>;
 }
 /** While a panel covers the bottom of the screen, the mailbox moves up into what is left. On a phone held sideways the panel stands beside it instead. */
-const SIDEWAYS = '(max-height:500px) and (min-width:560px)'; // the same words as in globals.css
+export const SIDEWAYS = '(max-height:500px) and (min-width:560px)'; // the same words as in globals.css
 export function useRoom(night: Stage | null, el: React.RefObject<HTMLElement | null>) {
   useEffect(() => { const e = el.current; if (!night || !e) return; const tell = () => { const r = e.getBoundingClientRect(); if (matchMedia(SIDEWAYS).matches) night.room(0, r.right); else night.room(innerHeight - r.top); }, o = new ResizeObserver(tell); o.observe(e); addEventListener('resize', tell); tell(); return () => { o.disconnect(); removeEventListener('resize', tell); night.room(0); }; }, [night, el]);
 }
