@@ -47,7 +47,8 @@ Slug: the name plus 5 random characters, like `ana-7k2fq`, with no look-alike le
 | `POST /api/to/[slug]/media` | makes `media` rows and one-time upload links, up to 6 files at once. 90 requests an hour per address, 60 unsent files per mailbox |
 | `POST /api/to/[slug]/letters` | rebuilds the letter from known fields, checks its files really arrived, then `drop_letter()` |
 | `POST /api/letters/[id]` | `read_letter()`, then links for its photos and voice that die after 2 minutes. `{open:true}` marks it opened, `{words:false}` sends nothing back. Before midnight: 423 and the time left, nothing else. A POST, so no other site or link preview can open a letter |
-| `POST /api/letters/[id]/hide` | `hide_letter()`, with an optional report. Can't be undone. Up to 30 reports an hour per owner |
+| `POST /api/letters/[id]/hide` | `set_hidden()`. `{ hidden }` puts a letter out of sight or back |
+| `DELETE /api/letters/[id]` | `shred_letter()`, then its files. Can't be undone, so the screen asks, wants the word typed, and has to be held |
 | `GET /api/cron/daily` | Once a day at 4 AM Manila, only with `CRON_SECRET`: delete uploads never sent and files whose mailbox is gone, clear old rate counts, note storage used. Also keeps the free database from being paused |
 
 Every response about letters is `Cache-Control: no-store`. Check every input on the server: patterns, colours, handwriting and slide types must be from our lists; the doodle must match `^[MLl0-9 -]*$`; everything a person typed is only ever shown as text.
@@ -83,7 +84,7 @@ Google blocks its sign-in inside in-app browsers, and that's exactly where our l
 Files run out first. Shrink photos to 1100 px WebP (JPEG where the phone can't make WebP), about 150 KB. At 900 MB new photos and voice notes are refused, words still go. At 700 MB: move new uploads to R2, or stop accepting photos but keep accepting letters.
 
 ## Abuse
-Anyone with a link can write, so: rate limits by salted hash of the address (generous, since many Filipino phones share one address: 30 letters an hour per address, 60 per mailbox), "hide this letter" and "report" for owners, "stop accepting letters", and delete my mailbox. Turnstile only if needed.
+Anyone with a link can write, so: rate limits by salted hash of the address (generous, since many Filipino phones share one address: 30 letters an hour per address, 60 per mailbox), "hide" (can be undone) and "shred" (can't) for owners, "stop accepting letters", and delete my mailbox. Turnstile only if needed.
 
 ## What could go wrong
 | Risk | What we do |
