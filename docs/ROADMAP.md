@@ -56,6 +56,11 @@ Built on Dec 26. What's still open needs the real apps and the Supabase dashboar
 - [x] Remove the preview menu and sample letters from the real mailbox
 - **Done when:** the checks in PLAN.md under "Abuse" and "Links opened inside" pass. Then **open to everyone**
 
+## The look, being decided (from Dec 26)
+The owner loves the site but the roof and the fireworks don't say "Midnight Mail" yet. A second look is built and only shows in a tab opened with `?look=paper` (`?look=now` goes back). Everyone else still sees the first one.
+- [ ] The owner compares both on a phone and picks one, before friends get the link
+- [ ] If paper wins: make it the default, delete the old scene, remake `roof.webp`, `roof-wide.webp` and the link preview picture, update DESIGN.md, test on a cheap Android
+
 ## 5. Polish and freeze (Wed 30)
 - [ ] **Centre-align the UI** (everything handwritten inside a letter stays as written)
 - [ ] Cheap Android, small iPhone, reduced motion, sound off

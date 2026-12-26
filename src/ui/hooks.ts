@@ -13,7 +13,9 @@ export function useAtmosphere() {
 let roof: Night | 'flat' | null = null, closing: ReturnType<typeof setTimeout> | undefined;
 const takeDown = () => { const n = roof; if (!n || n === 'flat') return; roof = null; n.dispose(); };
 /** Fetched as soon as the page's own code runs, not after it has drawn. */
-const code = () => import('../three/night'); if (typeof window !== 'undefined' && !/write|privacy/.test(location.pathname)) void code().catch(() => {});
+const code = () => import('../three/night'), paper = () => (paperLook() ? import('../three/papernight').then((m) => m.PaperNight) : undefined);
+/** The new look being tried out: only in a tab that opened a link with ?look=paper, until ?look=now. */
+export const paperLook = () => { try { const q = new URLSearchParams(location.search).get('look'); if (q) sessionStorage.setItem('midnight-mail-look', q); const on = (q ?? sessionStorage.getItem('midnight-mail-look')) === 'paper'; document.documentElement.classList.toggle('papernight', on); return on; } catch { return false; } }; if (typeof window !== 'undefined' && !/write|privacy/.test(location.pathname)) void code().catch(() => {});
 /** Mounts the rooftop in a box. Gives null until it exists, or 'flat' when this device has no WebGL; then whether it can be seen yet. `first` replaces the store's name and letters. */
 export function useNight(first?: { name: string; letters: Letter[] }) {
   const ref = useRef<HTMLDivElement>(null), [night, setNight] = useState<Night | 'flat' | null>(null), [lit, setLit] = useState(() => roof !== null);
@@ -21,8 +23,8 @@ export function useNight(first?: { name: string; letters: Letter[] }) {
     let mine: Night | undefined, dead = false; clearTimeout(closing); const s = useStore.getState(), o = { name: first?.name ?? s.owner, color: s.color, letters: first?.letters ?? s.letters };
     const take = (n: Night) => { mine = n; n.fw.onBang = (k, p, x, sh) => { if (n.active) bang(k, p, x, sh); }; n.onLand = () => sfx('land', { gain: 0.5 }); setNight(n); void n.whenReady.then(() => { if (!dead) setLit(true); }); }, flat = () => { setNight('flat'); setLit(true); };
     if (roof === 'flat') flat(); else if (roof) { roof.move(ref.current!, o); take(roof); }
-    else void Promise.all([code(), loadFonts()]).then(async ([m]) => { if (dead || !ref.current) return; const c = document.createElement('canvas'); ref.current.append(c);
-      try { const n = await m.Night.make(c, { ...o, reduced: reducedMotion() }, () => !dead); if (!n) return c.remove(); roof = n; c.addEventListener('webglcontextlost', () => { if (roof === n && !n.active) takeDown(); }); take(n); } catch (e) { console.warn('3D unavailable', e); roof = 'flat'; flat(); } }).catch(() => { if (!dead) flat(); }); // no signal: the words still work
+    else void Promise.all([code(), paper(), loadFonts()]).then(async ([m, P]) => { if (dead || !ref.current) return; const c = document.createElement('canvas'); ref.current.append(c);
+      try { const n = await m.Night.make(c, { ...o, reduced: reducedMotion() }, () => !dead, P); if (!n) return c.remove(); roof = n; c.addEventListener('webglcontextlost', () => { if (roof === n && !n.active) takeDown(); }); take(n); } catch (e) { console.warn('3D unavailable', e); roof = 'flat'; flat(); } }).catch(() => { if (!dead) flat(); }); // no signal: the words still work
     return () => { dead = true; if (!mine) return; mine.stop(); mine.setActive(false); mine.onFrame = mine.onLand = undefined; closing = setTimeout(takeDown, 60000); };
   }, []); // eslint-disable-line
   return [ref, night, lit] as const;

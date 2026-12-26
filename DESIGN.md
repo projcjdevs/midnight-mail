@@ -2,6 +2,8 @@
 
 **Two places.** Outside is a Manila rooftop on New Year's Eve: dark, smoky, lit by a parol and whatever just burst. Inside is the Media Noche table: mint polka-dot cloth under a warm lamp, with a scrapbook on it. You wait and watch outside; you read, write and remember inside.
 
+**A second outside is being tried** (`src/three/papernight.ts`, only with `?look=paper`): the night cut from the letters' own paper. The moon is a postmark and a clock that reaches twelve at midnight and gets the last ten seconds stamped on it. Each letter lights one window. A letter's firework is petals of its own envelope around its stamp. No glow, no smoke, colours from the cloth, the enamel and the tape.
+
 **Handmade, not interface.** Notes are torn paper held by washi tape. Main buttons are embossed label tape; small actions are strips of paper tape. The gallery is a black album page. If something could be paper, tape, ink or thread, it is.
 
 **Flat to 3D.** Scrapbook pieces start printed flat on the page, then lift, stand or spin. The envelope, the book and the bundle are real 3D objects wearing painted 2D paper.
