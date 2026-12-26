@@ -67,6 +67,9 @@ Built on Dec 26. What's still open needs the real apps and the Supabase dashboar
 - [x] The owner's menu, redone: change the design later, yes-or-no choices, no more underlined words to press
 - [ ] Cheap Android and small iPhone in the hand. On the laptop: phones from 320 to 412 wide, sideways, desktop and reduced motion are checked
 - [ ] Second full rehearsal, back up the database
+- [x] Final checks (Dec 26): break-in tests, load test, every screen. Fixed after it: one stranger could block a mailbox or fill the storage, giant pictures, letters like g and p cut off in scrapbook words
+- [ ] Run the last two migrations (`tallies`, `real_sizes`) on the real database, then the lock test
+- [ ] Turn on IP address forwarding in Supabase (see SETUP.md)
 - [x] **Frozen** on the night of Dec 26, earlier than planned: the owner shipped the final version. Only bug fixes from here
 
 ## 6. New Year's Eve (Thu 31)
