@@ -60,14 +60,14 @@ Built on Dec 26. What's still open needs the real apps and the Supabase dashboar
 ## The look, decided (Dec 26)
 **The 3D rooftop stays.** People the owner asked preferred it over the all-scrapbook try-out, which is gone from the code (it's in the history, commit `1ac0fab`).
 - [x] The panel for making a mailbox no longer covers the mailbox on phones
-- [x] More Filipino, and more to choose: four places for the mailbox to stand (rooftop, street with a jeepney, province, beach), painted doors, up to three things around it (a case of beer and unlit fireworks came last), and changing all of it later. Built and tried on the laptop; **not yet on real phones**
+- [x] More Filipino, and more to choose: four places for the mailbox to stand (rooftop, street with a jeepney, province, beach), painted doors, up to three things around it (a case of beer and unlit fireworks came last), and changing all of it later. Live since Dec 26 and tried on the live site from the laptop; **not yet on real phones**
 
 ## 5. Polish and freeze (Wed 30)
 - [x] **Centre-align the UI** (everything handwritten inside a letter stays as written)
 - [x] The owner's menu, redone: change the design later, yes-or-no choices, no more underlined words to press
 - [ ] Cheap Android and small iPhone in the hand. On the laptop: phones from 320 to 412 wide, sideways, desktop and reduced motion are checked
 - [ ] Second full rehearsal, back up the database
-- [ ] **Freeze at 9 PM**
+- [x] **Frozen** on the night of Dec 26, earlier than planned: the owner shipped the final version. Only bug fixes from here
 
 ## 6. New Year's Eve (Thu 31)
 - [ ] No new features. Watch errors, storage and traffic
