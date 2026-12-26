@@ -32,4 +32,6 @@ export const mayUpload = async () => allow(`up:${await mark()}`, 90);
 export const maySend = async (mailbox: string) => (await allow(`from:${await mark()}`, 30)) && allow(`to:${mailbox}`, 60);
 /** New mailboxes from one address. */
 export const mayMake = async () => allow(`make:${await mark()}`, 60);
+/** First visits from one address, so nobody can blow up the number of visitors. A whole campus or phone network can share one. */
+export const mayGreet = async () => allow(`hi:${await mark()}`, 300);
 export async function target(slug: string): Promise<{ id: string; owner_id: string; accepting: boolean } | null> { if (!SLUG.test(slug)) return null; const { data, error } = await db().from('mailboxes').select('id, owner_id, accepting').eq('slug', slug).maybeSingle(); if (error) throw error; return data; }

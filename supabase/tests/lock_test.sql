@@ -3,7 +3,7 @@
 begin;
 insert into auth.users (id) values ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');
 do $$
-declare a uuid := '00000000-0000-4000-8000-00000000000a'; b uuid := '00000000-0000-4000-8000-00000000000b'; k uuid := gen_random_uuid(); mb uuid; tb uuid; pic uuid; l1 uuid; l2 uuid; r jsonb; ok boolean; fb uuid; lf uuid; q text; det text;
+declare a uuid := '00000000-0000-4000-8000-00000000000a'; b uuid := '00000000-0000-4000-8000-00000000000b'; k uuid := gen_random_uuid(); mb uuid; tb uuid; pic uuid; l1 uuid; l2 uuid; r jsonb; ok boolean; fb uuid; lf uuid; q text; det text; n bigint;
   cover jsonb := '{"from":"your SHS friend","hand":"kalam","ink":"#2438A6","shell":"peony","style":{"color":"#2F9C8C","pattern":"banig","stamp":"2026","stampColor":"#C8321F"}}'; body jsonb := '{"message":"secret words","slides":[]}';
 begin
   insert into public.mailboxes (owner_id, slug, name, timezone, opens_at) values (a, 'test-lock-a', 'Ana', 'Asia/Manila', '2000-01-01') returning id into mb;
@@ -76,6 +76,21 @@ begin
   foreach q in array array['{"place":"<b>hi</b>"}', '{"door":"two words"}', '{"door":7}', '{"place":null}', '{"note":"hi"}', '{"extras":"cat"}', '{"extras":["cat",{"a":"secret"}]}', '{"extras":[7]}', '{"extras":[["meet","me","at","five"]]}', '{"extras":["Meet me at 5"]}', '{"extras":["a","a","a","a","a","a","a","a","a","a","a","a","a"]}', '[]', '"roof"', 'null'] loop
     ok := false; begin update public.mailboxes set look = q::jsonb where id = fb; exception when check_violation then ok := true; end; assert ok, 'this got into the look: ' || q;
   end loop;
+  -- The totals: a letter counts once however often we ask, a practice one never does, and only plain words from our own lists fit.
+  l1 := (public.drop_letter('test-lock-a', gen_random_uuid(), cover, body) ->> 'id')::uuid; n := coalesce((select sum(t.n) from public.tallies t where what = 'letter'), 0);
+  assert public.tally_letter(l1, 'sent', array['letter', 'pattern:banig', 'letter']) and not public.tally_letter(l1, 'sent', array['letter']), 'the same letter counts twice';
+  assert (select sum(t.n) from public.tallies t where what = 'letter') = n + 1, 'a letter does not count as one';
+  assert not public.tally_letter((public.drop_letter('test-lock-t', gen_random_uuid(), cover, body) ->> 'id')::uuid, 'sent', array['letter']), 'a practice letter counts';
+  assert not public.tally_letter(l1, 'opened', array['opened']) and not public.tally_letter(l1, 'secret', array['letter']) and not public.tally_letter(gen_random_uuid(), 'sent', array['letter']), 'something that did not happen counts';
+  assert public.tally(array['hello:home']), 'a visit does not count'; assert exists (select from public.tallies where what = 'hello:home' and day = (now() at time zone 'Asia/Manila')::date), 'a visit does not count for today in Manila';
+  foreach q in array array['{}', '{NULL}', '{secret words}', '{Letter}', '{pattern:}', '{"pattern:<b>"}', '{letter,"your SHS friend"}', '{"letter\nsecret"}', '{abcdefghijklmnop}', '{a,b,c,d,e,f,g,h,i,j,k,l,m,n,o,p,q}'] loop
+    ok := false; begin perform public.tally(q::text[]); exception when check_violation then ok := sqlerrm = 'not something we count'; end; assert ok, 'this got into the totals: ' || q;
+  end loop;
+  ok := false; begin perform public.tally(null); exception when check_violation then ok := true; end; assert ok, 'nothing at all counts';
+  foreach q in array array['insert into public.tallies (what, n) values (''letter'', 1000)', 'update public.tallies set n = 0', 'delete from public.tallies'] loop
+    ok := false; begin execute q; exception when insufficient_privilege then ok := true; end; assert ok, 'allowed: ' || q;
+  end loop;
+  assert public.numbers()::text !~ 'secret|SHS|Ana|Bea|test-lock' and (public.numbers() -> 'counted' ->> 'letter')::bigint = n + 1, 'the summary is wrong, or says more than totals';
   reset role;
   assert not exists (select from unnest(array['anon', 'authenticated']) u, pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'm') and has_table_privilege(u, c.oid, 'select, insert, update, delete, truncate')), 'a browser role can touch a table';
   assert not exists (select from unnest(array['anon', 'authenticated']) u, pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'S' and has_sequence_privilege(u, c.oid, 'usage, select, update')), 'a browser role can touch a sequence';
@@ -86,6 +101,13 @@ begin
   ok := false; begin perform public.read_letter(a, l2); exception when insufficient_privilege then ok := true; end; assert ok, 'a browser can call read_letter';
   ok := false; begin perform public.shred_letter(b, lf); exception when insufficient_privilege then ok := true; end; assert ok, 'a browser can shred';
   ok := false; begin perform m.id from public.mailboxes m; exception when insufficient_privilege then ok := true; end; assert ok, 'a browser can list mailboxes';
+  foreach q in array array['anon', 'authenticated'] loop
+    execute format('set local role %I', q);
+    ok := false; begin perform t.what from public.tallies t; exception when insufficient_privilege then ok := true; end; assert ok, q || ' can read the totals';
+    ok := false; begin perform public.tally(array['letter']); exception when insufficient_privilege then ok := true; end; assert ok, q || ' can add to the totals';
+    ok := false; begin perform public.tally_letter(l1, 'sent', array['letter']); exception when insufficient_privilege then ok := true; end; assert ok, q || ' can count a letter';
+    ok := false; begin perform public.numbers(); exception when insufficient_privilege then ok := true; end; assert ok, q || ' can read the summary';
+  end loop;
   reset role;
 end $$;
 select 'All lock tests passed' as result;

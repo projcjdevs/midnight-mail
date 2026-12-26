@@ -1,4 +1,4 @@
-import { db, publicMailbox } from '@/lib/server/db'; import { owner } from '@/lib/server/session'; import { body, fail, json, route } from '@/lib/server/api'; import { letter, maySend, target } from '@/lib/server/letter';
+import { db, publicMailbox } from '@/lib/server/db'; import { owner } from '@/lib/server/session'; import { body, fail, json, route } from '@/lib/server/api'; import { letter, maySend, target } from '@/lib/server/letter'; import { sentLetter } from '@/lib/server/count';
 type P = { params: Promise<{ slug: string }> };
 /** Drops a letter in. Safe to ask twice: the same key never makes a second letter. The answer says nothing about any other letter. */
 export const POST = route(async (r, { params }: P) => {
@@ -12,6 +12,6 @@ export const POST = route(async (r, { params }: P) => {
     if (there.includes(false)) return fail('bad_media', 409);
   }
   const { data, error } = await db().rpc('drop_letter', { p_slug: slug, p_key: l.key, p_cover: l.cover, p_body: l.words, p_media: ids, p_from_user: me }); if (error) throw error;
-  const status = (data as { status: string }).status; if (status !== 'sent') return fail(status, status === 'missing' ? 404 : 409);
+  const { status, id } = data as { status: string; id: string }; if (status !== 'sent') return fail(status, status === 'missing' ? 404 : 409); sentLetter(id, l, me === box.owner_id);
   return json({ ok: true, count: (await publicMailbox(slug))?.count ?? null });
 });

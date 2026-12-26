@@ -1,4 +1,4 @@
-import { db, mailboxId, ownerMailbox } from '@/lib/server/db'; import { auth, owner } from '@/lib/server/session'; import { body, fail, json, route } from '@/lib/server/api'; import { look, mailboxName, makeSlug, paint, timezone, tooEarly } from '@/lib/server/checks'; import { YEAR } from '@/lib/mailbox'; import { mayMake } from '@/lib/server/letter';
+import { db, mailboxId, ownerMailbox } from '@/lib/server/db'; import { auth, owner } from '@/lib/server/session'; import { body, fail, json, route } from '@/lib/server/api'; import { look, mailboxName, makeSlug, paint, timezone, tooEarly } from '@/lib/server/checks'; import { YEAR } from '@/lib/mailbox'; import { mayMake } from '@/lib/server/letter'; import { madeMailbox } from '@/lib/server/count';
 const practice = (r: Request) => new URL(r.url).searchParams.has('rehearsal');
 export const GET = route(async (r) => { const me = await owner(); if (!me) return fail('signed_out', 401); const m = await ownerMailbox(me, practice(r)); return m ? json(m) : fail(practice(r) ? 'no_rehearsal' : 'no_mailbox', 404); });
 /** Puts it up. One per person per year, so asking twice gives back the first one. */
@@ -7,7 +7,7 @@ export const POST = route(async (r) => {
   const b = await body(r), name = mailboxName(b?.name), color = paint(b?.color), tz = timezone(b?.timezone); if (!name || !color || !tz) return fail('bad_request', 400); if (tooEarly(tz, r.headers.get('x-vercel-ip-timezone'))) return fail('clock', 409); if (!(await mayMake())) return fail('busy', 429);
   for (let i = 0; i < 4; i++) {
     const { error } = await db().from('mailboxes').insert({ owner_id: me, slug: makeSlug(name), name, color, look: look(b?.look) ?? {}, show_count: b?.showCount !== false, year: YEAR, timezone: tz });
-    if (!error) return json(await ownerMailbox(me), 201);
+    if (!error) { madeMailbox(); return json(await ownerMailbox(me), 201); }
     if (error.code === '23503') return fail('signed_out', 401); // the account was deleted on another device
     if (error.code !== '23505') throw error; // taken: either a double tap, or that slug exists
     const now = await ownerMailbox(me); if (now) return json({ ...now, existing: true });
