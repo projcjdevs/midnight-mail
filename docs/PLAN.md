@@ -49,6 +49,7 @@ Slug: the name plus 5 random characters, like `bea-7k2fq`, with no look-alike le
 | `POST /api/letters/[id]` | `read_letter()`, then links for its photos and voice that die after 2 minutes. `{open:true}` marks it opened, `{words:false}` sends nothing back. Before midnight: 423 and the time left, nothing else. A POST, so no other site or link preview can open a letter |
 | `POST /api/letters/[id]/hide` | `set_hidden()`. `{ hidden }` puts a letter out of sight or back |
 | `DELETE /api/letters/[id]` | `shred_letter()`, then its files. Can't be undone, so the screen asks, wants the word typed, and has to be held |
+| `POST /api/hello` | a browser that was never here before says where it landed: the front page, a mailbox (never which one) or the example. 300 an hour per address |
 | `GET /api/cron/daily` | Once a day at 4 AM Manila, only with `CRON_SECRET`: delete uploads never sent and files whose mailbox is gone, clear old rate counts, note storage used. Also keeps the free database from being paused |
 
 Every response about letters is `Cache-Control: no-store`. Check every input on the server: patterns, colours, handwriting and slide types must be from our lists; the doodle must match `^[MLl0-9 -]*$`; everything a person typed is only ever shown as text.
@@ -70,6 +71,14 @@ Everyone in the Philippines hits 12:00 in the same second, on a free database.
 Google blocks its sign-in inside in-app browsers, and that's exactly where our links get tapped.
 - **Writing must work there**, without sign-in. Photo picker and microphone can fail there; say so kindly and let them send anyway.
 - **Putting up or opening a mailbox:** detect the in-app browser and show "Open this in Chrome/Safari", with a copy-link button. On Android, an `intent://` link can open Chrome directly.
+
+## The numbers
+For a wrap-up post after New Year. `public.tallies` holds a day in Manila, a plain word and a number, and nothing that points to a person, a mailbox or a letter.
+- **Counted as it happens:** mailbox made; letter sent, with its pattern, stamp, firework and handwriting, whether it has a photo (anywhere in it) or a voice note, how many scrapbook pages, and whether it's to yourself; a letter opened for the first time; a browser's first visit. Practice mailboxes never count.
+- **Once each.** `tally_letter()` leaves a mark in `rate_hits`, so a letter sent twice on bad signal counts once. The daily job clears the marks.
+- **Never in the way.** Counting starts after the answer is sent (`after()`), a failure is only logged by name, and without the migration nothing changes.
+- **"People reached" means browsers.** Each remembers in its own storage that it was counted. Someone with a phone and a laptop is two; someone who blocks storage is none.
+- Everything else (places, doors, paint, extras, time zones, letters per mailbox) is added up from the live tables by `numbers()`, so only totals leave the database.
 
 ## Free limits, checked December 25, 2026
 | | Free | Means |

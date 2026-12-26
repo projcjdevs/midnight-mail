@@ -74,6 +74,8 @@ Built on Dec 26. What's still open needs the real apps and the Supabase dashboar
 - [ ] 11:30 PM: open your own mailbox and enjoy it
 
 ## January
+- [ ] The wrap-up post: `npm run numbers`, then post the pictures from `numbers/`. Counting runs since Dec 26
+
 Thank-you replies from inside a letter, take back a letter before midnight, save everything as a keepsake file, move files to R2 if we grow, 2027's mailbox.
 
 ## If we run out of time

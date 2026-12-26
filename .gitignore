@@ -2,6 +2,8 @@ node_modules
 .next
 next-env.d.ts
 preview/dist
+numbers/
+!tools/numbers/
 *.tsbuildinfo
 .env*
 !.env.example

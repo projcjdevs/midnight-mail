@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "preview": "node preview/build.mjs",
     "rehearse": "node --env-file=.env.local scripts/rehearse.mjs",
-    "status": "node --env-file=.env.local scripts/status.mjs"
+    "status": "node --env-file=.env.local scripts/status.mjs",
+    "numbers": "node --env-file=.env.local scripts/numbers.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

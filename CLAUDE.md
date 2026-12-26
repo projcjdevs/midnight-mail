@@ -26,5 +26,7 @@ Read PRODUCT.md (what it is), DESIGN.md (how it looks) and docs/PLAN.md (how it 
 
 `npm run status` shows mailboxes, letters and storage, without names or letters.
 
+`npm run numbers` is for the wrap-up after New Year: how many browsers came by, letters sent, what was picked most. Only totals. It also puts pictures to post in `numbers/` (not in git). `npm run numbers words` skips the pictures. Nothing a person typed may ever become a thing we count (`src/lib/server/count.ts`).
+
 ## Skills
 In `.claude/skills`. Use the ones that fit, not only impeccable, and keep impeccable's telemetry off (the owner opted out). Three.js (threejs-*), GSAP (gsap-*), motion (emil-design-eng, animate, choreograph, review-animations, animation-performance), design (impeccable, taste-skill, taste-copywriting, apple-design, mobile-native), and working method (brainstorming, writing-plans, systematic-debugging, verification-before-completion), plus Vercel's React and deploy guides. taste-skill is trimmed: its 120 MB example library and its automatic Stop hook were removed, so its scripts that need the library won't run.
