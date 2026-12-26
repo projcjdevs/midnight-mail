@@ -50,8 +50,8 @@ Built on Dec 26. What's still open needs the real apps and the Supabase dashboar
 - [x] The daily job (4 AM Manila) removes uploads never sent (older than 3 hours), files whose mailbox is gone, and old rate counts
 - [ ] In-app browser screen (Messenger, Instagram, Facebook, TikTok). Built: Android gets a button that opens the phone's browser, iPhones get told where the app's menu is, both can copy the link, and the server stops a too-early tap on the Google button. **Not yet tried in the real apps**
 - [ ] In Supabase: turn off email sign-in
-- [x] Rate limits, hide, report, stop accepting, hide the count, delete my mailbox
-- [x] Storage and reports at a glance with `npm run status`; error pages in our own voice
+- [x] Rate limits, hide (can be undone), shred (can't, and asks three times), stop accepting, hide the count, delete my mailbox
+- [x] Storage at a glance with `npm run status`; error pages in our own voice
 - [x] The maker's credit, taped under the title
 - [x] Remove the preview menu and sample letters from the real mailbox
 - **Done when:** the checks in PLAN.md under "Abuse" and "Links opened inside" pass. Then **open to everyone**
@@ -75,4 +75,4 @@ The owner loves the site but the roof and the fireworks don't say "Midnight Mail
 Thank-you replies from inside a letter, take back a letter before midnight, save everything as a keepsake file, move files to R2 if we grow, 2027's mailbox.
 
 ## If we run out of time
-Cut in this order: QR image download, reports (keep hide), video sharing, doodles. **Never cut:** the lock, safe retries, the in-app browser screen, the rehearsal.
+Cut in this order: QR image download, video sharing, doodles. **Never cut:** the lock, safe retries, the in-app browser screen, the rehearsal.

@@ -24,7 +24,7 @@ Read PRODUCT.md (what it is), DESIGN.md (how it looks) and docs/PLAN.md (how it 
 
 `npm run rehearse` makes a practice mailbox with 40 letters that opens in 3 minutes, on the real database, for the only account there is (add the email address when there are more). Open `/mailbox?rehearsal` on the phones. `npm run rehearse 5 12` means 5 minutes and 12 letters, `npm run rehearse clean` removes it. Use these plain words, not `--` options: the owner uses PowerShell, which drops the `--`. It never touches a real mailbox.
 
-`npm run status` shows mailboxes, letters, storage and reports, without names or letters.
+`npm run status` shows mailboxes, letters and storage, without names or letters.
 
 ## Skills
 In `.claude/skills`. Use the ones that fit, not only impeccable, and keep impeccable's telemetry off (the owner opted out). Three.js (threejs-*), GSAP (gsap-*), motion (emil-design-eng, animate, choreograph, review-animations, animation-performance), design (impeccable, taste-skill, taste-copywriting, apple-design, mobile-native), and working method (brainstorming, writing-plans, systematic-debugging, verification-before-completion), plus Vercel's React and deploy guides. taste-skill is trimmed: its 120 MB example library and its automatic Stop hook were removed, so its scripts that need the library won't run.

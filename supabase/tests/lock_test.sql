@@ -51,14 +51,25 @@ begin
   assert public.owner_mailbox(b, fb) -> 'letters' -> 0 ->> 'self' = 'true' and public.owner_mailbox(a, mb) -> 'letters' -> 0 ->> 'self' = 'false', 'self is wrong';
   update public.mailboxes set show_count = false where id = tb; for i in 1..4 loop perform public.drop_letter('test-lock-t', gen_random_uuid(), cover, body); end loop;
   r := public.public_mailbox('test-lock-t'); assert r -> 'count' = 'null' and jsonb_array_length(r -> 'pile') = 3, 'a hidden count shows';
-  assert not public.hide_letter(a, lf), 'someone else can hide it'; assert public.hide_letter(b, lf, 'x') and public.hide_letter(b, lf, 'x'), 'could not hide';
-  assert (select count(*) from public.reports where letter_id = lf) = 1, 'reports pile up';
+  assert public.set_hidden(a, lf, true) = 'missing' and jsonb_array_length(public.owner_mailbox(b, fb) -> 'letters') = 1, 'someone else can hide it'; assert public.set_hidden(b, lf, true) = 'ok' and public.set_hidden(b, lf, true) = 'ok', 'could not hide';
   assert public.read_letter(b, lf) ->> 'status' = 'missing' and (public.public_mailbox('test-lock-far') ->> 'count')::int = 0 and jsonb_array_length(public.owner_mailbox(b, fb) -> 'letters') = 0, 'a hidden letter shows';
+  r := public.owner_mailbox(b, fb); assert jsonb_array_length(r -> 'hidden') = 1 and r -> 'hidden' -> 0 ->> 'id' = lf::text and r::text not like '%secret%', 'the hidden list is wrong or leaks';
+  assert public.public_mailbox('test-lock-far')::text not like '%hidden%', 'visitors can tell something is hidden';
+  assert public.set_hidden(a, lf, false) = 'missing', 'someone else can put it back'; assert public.set_hidden(b, lf, false) = 'ok', 'could not put it back'; r := public.owner_mailbox(b, fb); assert jsonb_array_length(r -> 'letters') = 1 and jsonb_array_length(r -> 'hidden') = 0, 'a letter put back is not back';
+  r := public.read_letter(b, lf); assert r ->> 'status' = 'locked' and r::text not like '%secret%', 'LEAK after hiding and putting back';
+  -- Shredding: only its owner, for good, and it tells nobody what it said.
+  assert public.set_hidden(a, l2, true) = 'ok' and public.read_letter(a, l2) ->> 'status' = 'missing', 'a hidden letter opens after midnight'; assert public.set_hidden(a, l2, false) = 'ok' and public.read_letter(a, l2) ->> 'status' = 'open', 'a letter put back does not open';
+  assert public.shred_letter(b, l2) ->> 'status' = 'missing' and public.read_letter(a, l2) ->> 'status' = 'open', 'someone else can shred it';
+  r := public.shred_letter(a, l2); assert r ->> 'status' = 'shredded' and r -> 'files' -> 0 ->> 'path' = 'test/lock.jpg' and jsonb_array_length(r -> 'files') = 1 and r::text not like '%secret%', 'shredding went wrong';
+  assert public.read_letter(a, l2) ->> 'status' = 'missing' and public.shred_letter(a, l2) ->> 'status' = 'missing' and not exists (select from public.letters where id = l2), 'a shredded letter is still there';
+  assert (select letter_id is null and created_at < now() - interval '4 hours' from public.media where id = pic), 'the daily job would miss its files';
+  r := public.shred_letter(b, lf); assert r ->> 'status' = 'shredded' and r::text not like '%secret%', 'LEAK while shredding before midnight';
   update public.mailboxes set accepting = false where id = fb; assert public.drop_letter('test-lock-far', gen_random_uuid(), cover, body) ->> 'status' = 'closed', 'closed mailbox took a letter';
   -- Spam can't fill a mailbox for good: 300 letters fit, and hiding one makes room.
   update public.mailboxes set accepting = true where id = fb; for i in 1..300 loop r := public.drop_letter('test-lock-far', gen_random_uuid(), cover, body); end loop; assert r ->> 'status' = 'sent', 'fewer than 300 letters fit';
   assert public.drop_letter('test-lock-far', gen_random_uuid(), cover, body) ->> 'status' = 'full', 'a mailbox never fills up';
-  assert public.hide_letter(b, (r ->> 'id')::uuid) and public.drop_letter('test-lock-far', gen_random_uuid(), cover, body) ->> 'status' = 'sent', 'hidden junk still fills the mailbox';
+  assert public.set_hidden(b, (r ->> 'id')::uuid, true) = 'ok' and public.drop_letter('test-lock-far', gen_random_uuid(), cover, body) ->> 'status' = 'sent', 'hidden junk still fills the mailbox';
+  assert public.set_hidden(b, (r ->> 'id')::uuid, false) = 'full', 'putting one back goes past 300'; assert public.shred_letter(b, (public.owner_mailbox(b, fb) -> 'letters' -> 0 ->> 'id')::uuid) ->> 'status' = 'shredded' and public.set_hidden(b, (r ->> 'id')::uuid, false) = 'ok', 'shredding makes no room';
   reset role;
   assert not exists (select from unnest(array['anon', 'authenticated']) u, pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'm') and has_table_privilege(u, c.oid, 'select, insert, update, delete, truncate')), 'a browser role can touch a table';
   assert not exists (select from unnest(array['anon', 'authenticated']) u, pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'S' and has_sequence_privilege(u, c.oid, 'usage, select, update')), 'a browser role can touch a sequence';
@@ -67,6 +78,7 @@ begin
   assert (select not public and file_size_limit = 1500000 from storage.buckets where id = 'letters'), 'the file bucket is open';
   set local role anon;
   ok := false; begin perform public.read_letter(a, l2); exception when insufficient_privilege then ok := true; end; assert ok, 'a browser can call read_letter';
+  ok := false; begin perform public.shred_letter(b, lf); exception when insufficient_privilege then ok := true; end; assert ok, 'a browser can shred';
   ok := false; begin perform m.id from public.mailboxes m; exception when insufficient_privilege then ok := true; end; assert ok, 'a browser can list mailboxes';
   reset role;
 end $$;

@@ -30,7 +30,6 @@ const allow = async (bucket: string, max: number) => { const { data, error } = a
 /** Generous, because many phones on one mobile network share an address. */
 export const mayUpload = async () => allow(`up:${await mark()}`, 90);
 export const maySend = async (mailbox: string) => (await allow(`from:${await mark()}`, 30)) && allow(`to:${mailbox}`, 60);
-/** New mailboxes from one address, and reports from one owner. */
+/** New mailboxes from one address. */
 export const mayMake = async () => allow(`make:${await mark()}`, 60);
-export const mayReport = async (owner: string) => allow(`report:${owner}`, 30);
 export async function target(slug: string): Promise<{ id: string; owner_id: string; accepting: boolean } | null> { if (!SLUG.test(slug)) return null; const { data, error } = await db().from('mailboxes').select('id, owner_id, accepting').eq('slug', slug).maybeSingle(); if (error) throw error; return data; }

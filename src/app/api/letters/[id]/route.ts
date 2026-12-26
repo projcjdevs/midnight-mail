@@ -13,3 +13,11 @@ export const POST = route(async (r, { params }: P) => {
   if (files.length) { const s = await db().storage.from('letters').createSignedUrls(files.map(([, m]) => m.path), 120); s.data?.forEach((x) => { const f = files.find(([, m]) => m.path === x.path); if (f && x.signedUrl) links[f[0]] = x.signedUrl; }); }
   return json({ letter: v.letter, links });
 });
+/** Shreds it: the letter, its photos and its voice note, for good. The screen asks three times before calling this. */
+export const DELETE = route(async (_, { params }: P) => {
+  const { id } = await params; if (!UUID.test(id)) return fail('bad_request', 400); const me = await owner(true); if (!me) return fail('signed_out', 401);
+  const { data, error } = await db().rpc('shred_letter', { p_owner: me, p_letter: id }); if (error) throw error; const v = data as { status: 'missing' } | { status: 'shredded'; files: { id: string; store: string; path: string }[] }; if (v.status !== 'shredded') return fail('missing', 404);
+  // The letter is gone whatever happens here. Files we can't remove now are taken by the daily job.
+  const files = v.files.filter((f) => f.store === 'supabase'); if (files.length) try { const gone = await db().storage.from('letters').remove(files.map((f) => f.path)); if (gone.error) throw gone.error; const rows = await db().from('media').delete().in('id', files.map((f) => f.id)).is('letter_id', null); if (rows.error) throw rows.error; } catch (e) { console.error('shred', (e as { name?: string }).name ?? 'Error', 'files left for the daily job'); }
+  return json({ ok: true });
+});
