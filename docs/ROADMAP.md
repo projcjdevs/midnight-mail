@@ -50,7 +50,7 @@ Built on Dec 26. What's still open needs the real apps and the Supabase dashboar
 - [x] The daily job (4 AM Manila) removes uploads never sent (older than 3 hours), files whose mailbox is gone, and old rate counts
 - [ ] In-app browser screen (Messenger, Instagram, Facebook, TikTok). Built: Android gets a button that opens the phone's browser, iPhones get told where the app's menu is, both can copy the link, and the server stops a too-early tap on the Google button. **Not yet tried in the real apps**
 - [x] The owner tried it (Dec 26): the link shows whose mailbox it is in Discord, a friend has a mailbox of their own, and signing in works from other apps
-- [ ] In Supabase: turn off email sign-in
+- [x] In Supabase: turn off email sign-in
 - [x] Rate limits, hide (can be undone), shred (can't, and asks three times), stop accepting, hide the count, delete my mailbox
 - [x] Storage at a glance with `npm run status`; error pages in our own voice
 - [x] The maker's credit, taped under the title
@@ -69,8 +69,8 @@ Built on Dec 26. What's still open needs the real apps and the Supabase dashboar
 - [ ] Second full rehearsal, back up the database
 - [x] Final checks (Dec 26): break-in tests, load test, every screen. Fixed after it: one stranger could block a mailbox or fill the storage, giant pictures, letters like g and p cut off in scrapbook words
 - [x] After the screen check (Dec 26): notes and buttons never lie on the mailbox or its letters, on a laptop they lie beside it; the phone's Back button closes what's open or goes one step back; dialogs work with a keyboard; late letters say so; a full mailbox stops inviting
-- [ ] Run the last two migrations (`tallies`, `real_sizes`) on the real database, then the lock test
-- [ ] Turn on IP address forwarding in Supabase (see SETUP.md)
+- [x] Counting (`tallies`) runs on the real database since Dec 26, 7:50 PM, and the lock test passed there. The storage limit per mailbox (`supabase/later/real_sizes.sql`) stays off, the owner's choice: check storage in a few days. To turn it on, move that file to `supabase/migrations` under a new date, run it, then the lock test
+- [x] Turn on IP address forwarding in Supabase (see SETUP.md)
 - [x] **Frozen** on the night of Dec 26, earlier than planned: the owner shipped the final version. Only bug fixes from here
 
 ## 6. New Year's Eve (Thu 31)

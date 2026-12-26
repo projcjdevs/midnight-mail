@@ -96,9 +96,12 @@ begin
   assert not exists (select from unnest(array['anon', 'authenticated']) u, pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'S' and has_sequence_privilege(u, c.oid, 'usage, select, update')), 'a browser role can touch a sequence';
   assert not exists (select from unnest(array['anon', 'authenticated']) u, pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege(u, p.oid, 'execute')), 'a browser role can call a function';
   assert not exists (select from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and not c.relrowsecurity), 'a table has row security off';
-  insert into storage.objects (bucket_id, name, metadata) values ('letters', mb::text || '/size-test-1', '{"size": 700}'), ('letters', fb::text || '/size-test-2', '{"size": 50}');
-  assert public.mailbox_bytes(mb) = 700 and public.mailbox_bytes(fb) = 50 and public.media_bytes() >= 750, 'the files are not measured';
-  assert (select not public and file_size_limit = 1000000 from storage.buckets where id = 'letters'), 'the file bucket is open';
+  assert (select not public from storage.buckets where id = 'letters'), 'the file bucket is open';
+  if to_regprocedure('public.mailbox_bytes(uuid)') is not null then -- only once supabase/later/real_sizes.sql has been run
+    insert into storage.objects (bucket_id, name, metadata) values ('letters', mb::text || '/size-test-1', '{"size": 700}'), ('letters', fb::text || '/size-test-2', '{"size": 50}');
+    assert public.mailbox_bytes(mb) = 700 and public.mailbox_bytes(fb) = 50 and public.media_bytes() >= 750, 'the files are not measured';
+    assert (select file_size_limit = 1000000 from storage.buckets where id = 'letters'), 'files can be too big';
+  end if;
   set local role anon;
   ok := false; begin perform public.read_letter(a, l2); exception when insufficient_privilege then ok := true; end; assert ok, 'a browser can call read_letter';
   ok := false; begin perform public.shred_letter(b, lf); exception when insufficient_privilege then ok := true; end; assert ok, 'a browser can shred';
