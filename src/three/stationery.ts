@@ -3,16 +3,15 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import gsap from 'gsap';
 import { bodyColor, drawBack, drawFront, drawLetter, drawLiner, drawPaper, ENV_H, ENV_W, grainTile, waxColor, waxEdge, waxHeight } from '../lib/draw';
-import type { EnvelopeStyle, Hand, Letter, StampArt } from '../lib/types';
+import type { EnvelopeStyle, Letter, StampArt } from '../lib/types'; import type { EnvelopeShow, Who } from '../lib/stage';
 const W = 1.6, H = (1.6 * ENV_H) / ENV_W, LW = 1.44, TIP = H * 0.61;
 const tex = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-export interface Who { to: string; from: string; hand: Hand; ink: string }
 function seal(art: StampArt, color: string) {
   const R = 0.118, N = 34, M = 96, hm = waxHeight(art), pos: number[] = [], idx: number[] = []; const height = (x: number, y: number, k: number) => { const u = Math.round(64 + (x / R) * 60), v = Math.round(64 - (y / R) * 60), img = k < 0.64 && u >= 0 && v >= 0 && u < 128 && v < 128 ? hm[(v * 128 + u) * 4] / 255 : 0; const rim = 0.026 * Math.exp(-(((k - 0.86) / 0.13) ** 2)), edge = Math.min(1, Math.max(0, (1 - k) / 0.12)); return (0.012 + rim + img * 0.009) * Math.sqrt(edge); };
   for (let i = 0; i <= N; i++) for (let j = 0; j < M; j++) { const k = i / N, a = (j / M) * 6.28319, r = R * k * (1 + (waxEdge(a, 2) - 1) * k * k), x = Math.cos(a) * r, y = Math.sin(a) * r; pos.push(x, y, height(x, y, k)); if (i < N) { const p = i * M + j, q = i * M + ((j + 1) % M); idx.push(p, p + M, q, q, p + M, q + M); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.3, envMapIntensity: 1.6 }));
 }
-export class Stationery {
+export class Stationery implements EnvelopeShow {
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(30, 1, 0.1, 40); env = new THREE.Group(); sheet = new THREE.Group(); onSound?: (s: 'paper' | 'wax' | 'page') => void;
   private r: THREE.WebGLRenderer; private raf = 0; private ro: ResizeObserver; private flap = new THREE.Group(); private top = new THREE.Group(); private bottom = new THREE.Group(); private front!: THREE.MeshStandardMaterial; private back!: THREE.MeshStandardMaterial; private liner!: THREE.MeshStandardMaterial; private edge!: THREE.MeshStandardMaterial; private wax!: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>; private tilt = { x: 0, y: 0 }; private want = { x: 0, y: 0 }; private free = 1; private tl?: gsap.core.Timeline; private t = 0; private last = performance.now(); private stopped = false; private bump: THREE.Texture; private dpr = Math.min(devicePixelRatio || 1, 2); private slow = 0; private lamp!: THREE.DirectionalLight;
   constructor(private canvas: HTMLCanvasElement, private style: EnvelopeStyle, who: Who, private o: { cancelled?: boolean; reduced?: boolean } = {}) {

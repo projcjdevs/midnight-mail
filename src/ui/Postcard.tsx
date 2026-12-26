@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react'; import type { Night } from '../three/night'; import type { Letter } from '../lib/types'; import { useStore } from '../lib/store'; import { linkTo } from '../lib/invite'; import { envelopePicture, mailPicture } from '../lib/share';
+import { useEffect, useMemo, useState } from 'react'; import type { Stage } from '../lib/stage'; import type { Letter } from '../lib/types'; import { useStore } from '../lib/store'; import { linkTo } from '../lib/invite'; import { envelopePicture, mailPicture } from '../lib/share';
 /** An address for something made on this page, given back when it's no longer shown. */
 export function useUrl(blob: Blob | null) { const url = useMemo(() => (blob ? URL.createObjectURL(blob) : ''), [blob]); useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]); return url; }
 /** Hands a picture or video to the phone's own share sheet (Instagram, Messenger…). Without one, or if it fails, the same button saves it. */
@@ -10,7 +10,7 @@ export function Give({ blob, url, name, what, children }: { blob: Blob | null; u
     {(children || share) && <div className="pair">{children}{share && <a className="strip" href={url} download={name}>save the {what}</a>}</div>}{failed && <p className="lead" role="status">Your phone wouldn’t share it from here. Save it, then post it.</p>}</>;
 }
 /** A picture for a story: the mailbox on its roof, or the outside of one envelope. */
-export function Postcard({ night, letter: l, after, onClose }: { night: Night | null; letter?: Letter; after: boolean; onClose: () => void }) {
+export function Postcard({ night, letter: l, after, onClose }: { night: Stage | null; letter?: Letter; after: boolean; onClose: () => void }) {
   const { letters, showCount, accepting, slug, rehearsal } = useStore(), link = linkTo(slug), [named, setNamed] = useState(true), [blob, setBlob] = useState<Blob | null>(null), [err, setErr] = useState(false), [said, setSaid] = useState(''), url = useUrl(blob);
   useEffect(() => { if (!night) return; let on = true; setBlob(null); setErr(false); const was = night.active; night.setActive(false); void (l ? envelopePicture(night, l, named, new URL(link).origin) : mailPicture(night, { count: showCount ? letters.length : null, accepting, after, url: rehearsal ? null : link }, letters)).then((b) => on && setBlob(b), (e) => { console.warn('No picture', e); if (on) setErr(true); }); return () => { on = false; if (was) night.setActive(true); }; }, [night, named]); // eslint-disable-line
   // The letter underneath also listens for Escape: this one goes first.

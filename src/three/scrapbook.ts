@@ -4,11 +4,11 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import gsap from 'gsap';
 import { flatten, pagesOf, PH, PW, REELS, type Page, type PageSource, type Piece } from '../lib/pages';
 import { blossom, canvas, drawPaper, grainTile, mix, sheet } from '../lib/draw';
-import type { Letter } from '../lib/types';
+import type { Letter } from '../lib/types'; import type { Book } from '../lib/stage';
 const tex = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 const BEND = /* glsl */ `uniform float uLead; uniform float uLag; vec4 bend(float s){ float a=uLag, k=(uLead-uLag)/${PW.toFixed(1)}; float x,z; if(abs(k)<.0005){ x=cos(a)*s; z=sin(a)*s; } else { x=(sin(a+k*s)-sin(a))/k; z=(cos(a)-cos(a+k*s))/k; } return vec4(x,z,a+k*s,0.); }`;
 interface Leaf { src: PageSource; page?: Page; mesh: THREE.Mesh; u: { uLead: { value: number }; uLag: { value: number } }; face: THREE.MeshStandardMaterial; flat?: THREE.Texture; bare?: THREE.Texture; pop?: THREE.Group; pieces: { g: THREE.Object3D; p: Piece; set: (k: number) => void; reels?: THREE.Object3D[]; disc?: THREE.Object3D }[]; loading?: Promise<void> }
-export class Scrapbook {
+export class Scrapbook implements Book {
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(32, 1, 0.1, 60); at = -1; onTurn?: () => void; onPiece?: () => void; onReady?: (i: number, page: Page) => void;
   private r: THREE.WebGLRenderer; private leaves: Leaf[] = []; private book = new THREE.Group(); private raf = 0; private last = performance.now(); private t = 0; private ro: ResizeObserver; private want = 0; private busy = false; private tl?: gsap.core.Timeline; private tilt = { x: 0, y: 0, tx: 0, ty: 0 }; private stopped = false; private dist = 8; private bump: THREE.Texture; private glow = new THREE.PointLight(0xffffff, 0, 14, 1.4); private nextGlow = 4; playing = false;
   constructor(private canvasEl: HTMLCanvasElement, l: Letter, private o: { reduced?: boolean } = {}) {

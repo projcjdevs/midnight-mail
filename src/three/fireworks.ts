@@ -52,8 +52,7 @@ const EMBER = new THREE.Color(1, 0.34, 0.07), GOLD = new THREE.Color(1, 0.6, 0.2
 export class Fireworks {
   group = new THREE.Group(); uniforms = { uTime: { value: 0 }, uPx: { value: 1000 }, uWind: { value: new THREE.Vector3(0.35, 0, 0) } };
   flashes: Flash[] = []; private pts: Pool; private lines: Pool; private puffs: Puff[] = []; onBang?: (kind: 'launch' | 'burst', power: number, x: number, shell?: Shell) => void;
-  /** Off in the paper look, which has no smoke. */ smoky = true; /** Something else that goes off with every shell. */ onShell?: (pos: THREE.Vector3, shell: Shell | null, hex: string, radius: number, delay: number) => void;
-  constructor(public detail = 1) {
+  constructor(private detail = 1) {
     this.pts = new Pool(26000, false, this.uniforms); this.lines = new Pool(64000, true, this.uniforms); this.group.add(this.lines.obj, this.pts.obj);
     const map = smokeTexture(); for (let i = 0; i < 34; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, opacity: 0 })); s.renderOrder = 4; s.visible = false; this.group.add(s); this.puffs.push({ s, born: 0, life: 1, vel: new THREE.Vector3(), r: 1, on: false }); }
   }
@@ -77,10 +76,10 @@ export class Fireworks {
     if (shell === 'ring') { const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(1.05, 0.2, 0.35)); this.stars(pos, Array.from({ length: n(70) }, (_, i) => { const a = (i / n(70)) * 6.2832; return new THREE.Vector3(Math.cos(a), 0, Math.sin(a)).applyMatrix4(m).multiplyScalar(radius * 1.15); }), { ...base, tail: 9, life: 2.1, size: 0.17, spread: 0.02 }); this.stars(pos, sphere(n(90), radius * 0.62), { ...base, color: GOLD, life: 1.8 }); }
     if (shell === 'heart') this.stars(pos, Array.from({ length: n(110) }, (_, i) => { const a = (i / n(110)) * 6.2832, x = 16 * Math.sin(a) ** 3, y = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a); return new THREE.Vector3(x / 15, (y + 2) / 15, (Math.random() - 0.5) * 0.12).multiplyScalar(radius); }), { ...base, tail: 8, life: 2.7, size: 0.17, grav: 0.9, spread: 0.04 });
     if (shell === 'crackle') { this.stars(pos, sphere(n(130), radius), { ...base, kind: 1, life: 2.7, end: new THREE.Color(1, 0.9, 0.7), size: 0.14, tail: 9 }); const ds = sphere(n(150), radius * 1.02, 0.2); const s = this.pts.reserve(ds.length); ds.forEach((d, i) => this.pts.put(s + i, pos, d.multiplyScalar(1.7), GOLD, new THREE.Color(1, 0.9, 0.7), t, 2.9 + Math.random() * 0.4, 1.7, 1.5, Math.random() * 0.5, 0.11, 1, 1)); }
-    this.flash(pos, c, (shell === 'willow' ? 0.8 : 1) * glow, t); if (this.smoky) this.smoke(pos, radius, delay); this.onShell?.(pos, shell, hex, radius, delay); this.onBang?.('burst', radius / 3.6, pos.x / 8, shell);
+    this.flash(pos, c, (shell === 'willow' ? 0.8 : 1) * glow, t); this.smoke(pos, radius, delay); this.onBang?.('burst', radius / 3.6, pos.x / 8, shell);
   }
   /** A small one, for when hundreds go off together: one letter, one spark of its own colour. */
-  pop(pos: THREE.Vector3, hex: string, radius: number, loud: boolean, glow = 0.45) { const c = burn(hex); this.stars(pos, fib(Math.round(64 * this.detail)).map((d) => d.multiplyScalar(radius * (0.93 + Math.random() * 0.14))), { color: c, end: EMBER, birth: this.time, life: 1.9, drag: 1.7, grav: 1.5, tail: 6, step: 0.03, size: 0.13 }); if (glow) this.flash(pos, c, glow); this.onShell?.(pos, null, hex, radius, 0); if (loud) this.onBang?.('burst', 0.62, pos.x / 8); }
+  pop(pos: THREE.Vector3, hex: string, radius: number, loud: boolean, glow = 0.45) { const c = burn(hex); this.stars(pos, fib(Math.round(64 * this.detail)).map((d) => d.multiplyScalar(radius * (0.93 + Math.random() * 0.14))), { color: c, end: EMBER, birth: this.time, life: 1.9, drag: 1.7, grav: 1.5, tail: 6, step: 0.03, size: 0.13 }); if (glow) this.flash(pos, c, glow); if (loud) this.onBang?.('burst', 0.62, pos.x / 8); }
   /** Rising kwitis: a dense shower of embers shed along the climb. Returns the path so the paper tube can ride it. */
   rocket(from: THREE.Vector3, to: THREE.Vector3, dur: number) {
     const t0 = this.time, seed = Math.random() * 9, path = (u: number, out = new THREE.Vector3()) => { const e = 1 - Math.pow(1 - u, 1.65); out.lerpVectors(from, to, e); out.x += Math.sin(u * 13 + seed) * 0.1 * u; return out; };

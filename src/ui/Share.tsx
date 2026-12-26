@@ -1,6 +1,6 @@
 'use client';
-import { useEffect, useRef, useState } from 'react'; import type { Night } from '../three/night'; import { useStore } from '../lib/store'; import { shareImage, shareVideo } from '../lib/share'; import { Give, useUrl } from './Postcard';
-export function Share({ night, onClose }: { night: Night | null; onClose: () => void }) {
+import { useEffect, useRef, useState } from 'react'; import type { Stage } from '../lib/stage'; import { useStore } from '../lib/store'; import { shareImage, shareVideo } from '../lib/share'; import { Give, useUrl } from './Postcard';
+export function Share({ night, onClose }: { night: Stage | null; onClose: () => void }) {
   const { owner, letters } = useStore(), [kind, setKind] = useState<'image' | 'video'>('image'), [names, setNames] = useState(true), [img, setImg] = useState<Blob | null>(null), [vid, setVid] = useState<Blob | null>(null), [p, setP] = useState<number | null>(null), [err, setErr] = useState(''), live = useRef<HTMLCanvasElement>(null), now = kind === 'image' ? img : vid, url = useUrl(now);
   useEffect(() => { if (kind !== 'image' || !night) return; let on = true; setImg(null); void shareImage(night, { owner, letters, names }).then((u) => on && setImg(u)); return () => { on = false; night.onFrame = undefined; }; }, [kind, names, night]); // eslint-disable-line
   const film = async () => { if (!night || !live.current) return; setErr(''); setVid(null); setP(0); try { setVid(await shareVideo(night, { owner, letters, names }, live.current, setP)); } catch (e) { setErr((e as Error).message); } setP(null); };
