@@ -22,9 +22,15 @@
 
 **Writing.** Each step has a title, one sentence saying what the reader will see, one main thing to do, and a bar at the bottom with back and one red button. Only one red button per screen, everywhere. The scrapbook is made by looking at it: small pictures of its real pages in order, tap one to change it below.
 
-**Making a mailbox** happens on the mailbox itself. The panel stays low, one small step per tab, and the camera moves the mailbox into the space above it (`Dress.tsx`, `Night.room()`). On wide screens and on a phone held sideways the panel stands beside it. Nothing you're choosing may be hidden by the thing you choose it with.
+**Making a mailbox** happens on the mailbox itself. The panel stays low, one small step per tab, and the camera moves the mailbox into the space above it (`Dress.tsx`, `Night.room()`). On a phone held sideways the panel stands beside it. Nothing you're choosing may be hidden by the thing you choose it with.
 
-**Places and extras.** Rooftop, street with a jeepney, province, beach (`places.ts`); door designs (`drawDoor`); things around the box (`extras.ts`). They're built from simple solid shapes with one colour each, in one drawing call per material, and every place uses the same number of lights, so changing place never makes a phone stutter. Signs, food and patterns come from real Filipino streets and New Year's tables, never from souvenir clichés. Nothing may stand between the camera and the name on the door, or where the letters fly. A new choice goes in the lists in `mailbox.ts`; the server refuses anything not on them.
+**Places and extras.** Rooftop, street with a jeepney, province, beach (`places.ts`); door designs (`drawDoor`); things around the box (`extras.ts`). They're built from simple solid shapes with one colour each, in one drawing call per material, and every place uses the same number of lights, so changing place never makes a phone stutter. Signs, food and patterns come from real Filipino streets and New Year's tables, never from souvenir clichés. Nothing may stand between the camera and the name on the door, or where the letters fly. A mailbox holds three extras at most (`EXTRAS_MAX`), so it stays a mailbox and not a sari-sari store. Real brands are never copied: the beer is our own “Pulang Kabayo” with our own horse. A new choice goes in the lists in `mailbox.ts`; the server refuses anything not on them.
+
+**Centred.** Titles, notes, labels, fields and buttons are centred, on every screen size. Left stays left where people read or compare rows: letters, numbered steps, the privacy page, and rows with a picture or switch beside the words. Wrapped lines are balanced, so no word sits alone. The sound button lies on the top right corner of the note and one strip (more, back or skip) on the left.
+
+**Small things to press** are a snip of yellow or cream tape. Never an underlined word.
+
+**The owner's menu** (`More.tsx`) is a note called “My mailbox”: change the design first, then yes-or-no choices shown as a little mailbox with its flag up or down, then leaving or deleting.
 
 **The mailbox is home.** After the show, `/mailbox` opens on the rooftop with the mail lying around the box; one red button leads to the gallery, and the gallery always has a way back.
 

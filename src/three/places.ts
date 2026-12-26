@@ -6,8 +6,8 @@ type Sky = ReturnType<typeof makeSky>;
 export function makePlace(id: Place, sky: Sky): Spot { return id === 'street' ? street() : id === 'farm' ? farm() : id === 'beach' ? beach(sky) : roof(); }
 function roof(): Spot { const group = makeRoof(), city = makeCity(); group.add(city.mesh); return { group, clear: 0, lamp: { p: [1.9, 2, -1.7], color: 0x6f8cff, power: 3, far: 7 }, flash: (c) => city.u.uFlash.value.copy(c) }; }
 /** Words painted on a board. */
-function sign(w: number, h: number, px: number, paint: (g: CanvasRenderingContext2D, W: number, H: number) => void, glow = 0.5) { const c = document.createElement('canvas'); c.width = px; c.height = Math.round((px * h) / w); paint(c.getContext('2d')!, c.width, c.height); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: glow, roughness: 0.6 })); }
-const FACE = '"Familjen Grotesk Variable"', BULBS = ['#FFB45C', '#FF5A3C', '#5FD39A', '#5F9BFF', '#FFD98A', '#FF6FA3'];
+export function sign(w: number, h: number, px: number, paint: (g: CanvasRenderingContext2D, W: number, H: number) => void, glow = 0.5): THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> { const c = document.createElement('canvas'); c.width = px; c.height = Math.round((px * h) / w); paint(c.getContext('2d')!, c.width, c.height); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: glow, roughness: 0.6 })); }
+export const FACE = '"Familjen Grotesk Variable"', BULBS = ['#FFB45C', '#FF5A3C', '#5FD39A', '#5F9BFF', '#FFD98A', '#FF6FA3'];
 function star(g: CanvasRenderingContext2D, x: number, y: number, R: number, col: string) { g.fillStyle = col; g.beginPath(); for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5, k = i % 2 ? R * 0.42 : R; g.lineTo(x + Math.sin(a) * k, y - Math.cos(a) * k); } g.fill(); }
 /** A floor with stains and grit. */
 function ground(w: number, d: number, z: number, seed: number, base: string, dark: [number, number, number], light: [number, number, number], rep: V | [number, number], rough = 0.95) {
@@ -15,7 +15,7 @@ function ground(w: number, d: number, z: number, seed: number, base: string, dar
   t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(rep[0], rep[1]); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 0.6, roughness: rough })); m.rotation.x = -Math.PI / 2; m.position.z = z; m.receiveShadow = true; return m;
 }
 /** Small bulbs that take turns. */
-function bulbs(at: V[], r = 0.026, cols = BULBS) { const m = new THREE.InstancedMesh(new THREE.SphereGeometry(r, 8, 6), new THREE.MeshBasicMaterial({ toneMapped: false }), at.length), M = new THREE.Matrix4(), c = new THREE.Color(), set = (t: number) => { at.forEach((_, i) => m.setColorAt(i, c.set(cols[i % cols.length]).multiplyScalar(0.5 + 1.5 * (0.5 + 0.5 * Math.sin(t * 3.1 - i * 1.35)) ** 2))); m.instanceColor!.needsUpdate = true; }; at.forEach((p, i) => m.setMatrixAt(i, M.makeTranslation(...p))); set(0); m.frustumCulled = false; return { mesh: m, set }; }
+function bulbs(at: V[], r = 0.026, cols = BULBS) { const m = new THREE.InstancedMesh(new THREE.SphereGeometry(r, 8, 6), new THREE.MeshBasicMaterial({ toneMapped: false }), at.length), M = new THREE.Matrix4(), c = new THREE.Color(), hue = cols.map((x) => new THREE.Color(x)), set = (t: number) => { at.forEach((_, i) => m.setColorAt(i, c.copy(hue[i % hue.length]).multiplyScalar(0.5 + 1.5 * (0.5 + 0.5 * Math.sin(t * 3.1 - i * 1.35)) ** 2))); m.instanceColor!.needsUpdate = true; }; at.forEach((p, i) => m.setMatrixAt(i, M.makeTranslation(...p))); set(0); m.frustumCulled = false; return { mesh: m, set }; }
 
 /* ---------- the street ---------- */
 function jeepney() {
@@ -90,8 +90,8 @@ function farm(): Spot {
 
 /* ---------- the beach ---------- */
 /** The sea at night: dark, and it gives back whatever goes off above it. */
-function sea(sky: Sky) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(320, 150), new THREE.ShaderMaterial({ uniforms: { uTime: sky.u.uTime, uP: sky.u.uP, uC: sky.u.uC }, vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
+function sea(sky: Sky, uTime: { value: number }) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(320, 150), new THREE.ShaderMaterial({ uniforms: { uTime, uP: sky.u.uP, uC: sky.u.uC }, vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
     fragmentShader: `varying vec3 vW; uniform float uTime; uniform vec3 uP[6]; uniform vec3 uC[6];
      float w(vec2 p){ return sin(p.x*1.1+p.y*2.3+uTime*.9)+sin(p.x*-1.7+p.y*3.1-uTime*1.2)*.7+sin(p.x*3.3+p.y*5.7+uTime*1.7)*.4+sin(p.x*.4-p.y*8.1+uTime*2.1)*.3; }
      void main(){ vec3 v=normalize(vW-cameraPosition); float far=smoothstep(4.,70.,-vW.z); vec2 p=vW.xz*mix(1.6,.5,far); float a=w(p), b=w(p+vec2(.13,.21)); vec3 n=normalize(vec3((a-b)*.16,1.,(b-a)*.2+a*.018)); vec3 d=reflect(v,n); d.y=abs(d.y);
@@ -107,7 +107,7 @@ function bangka(k: Kit) { // a long narrow hull with two outriggers
   const hull = new THREE.BufferGeometry(); hull.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); hull.computeVertexNormals(); k.add(hull, '#2f86a8'); for (let i = 0; i < n; i++) for (const s of [-1, 1]) k.rod('#F2E7CB', rib(i / n, s, 1), rib((i + 1) / n, s, 1), 0.022); k.box('#7a5a38', 0.24, 0.03, 0.5, [0.35, 0.34, 0]).box('#7a5a38', 0.24, 0.03, 0.5, [-0.55, 0.34, 0]); for (const s of [-1, 1]) { for (const x of [-0.7, 0.7]) k.rod('#d9c07c', [x, 0.44, 0], [x, 0.4, s * 0.8], 0.02).rod('#d9c07c', [x, 0.4, s * 0.8], [x, 0.06, s * 1.02], 0.02); k.rod('#d9c07c', [-1.35, 0.06, s * 1.02], [1.35, 0.06, s * 1.02], 0.034); }
 }
 function beach(sky: Sky): Spot {
-  const g = new THREE.Group(), k = new Kit(0.15), far = new Kit(0.2), r = rng(19); g.add(ground(40, 9, 0.6, 71, '#a08d6c', [104, 88, 62], [196, 178, 142], [9, 2.4]), sea(sky)); const wet = ground(40, 1.5, -3.6, 73, '#5c503e', [60, 50, 38], [98, 86, 66], [9, 0.4], 0.35); wet.position.y = 0.004; g.add(wet);
+  const g = new THREE.Group(), k = new Kit(0.15), far = new Kit(0.2), r = rng(19), time = { value: 3 }; g.add(ground(40, 9, 0.6, 71, '#a08d6c', [104, 88, 62], [196, 178, 142], [9, 2.4]), sea(sky, time)); const wet = ground(40, 1.5, -3.6, 73, '#5c503e', [60, 50, 38], [98, 86, 66], [9, 0.4], 0.35); wet.position.y = 0.004; g.add(wet);
   g.add(hills(Array.from({ length: 31 }, (_, i) => { const x = -52 + i * 1.6, t = i / 30; return [x, Math.sin(t * Math.PI) * 6 * (0.8 + 0.3 * Math.sin(i * 0.8)) - 0.4] as [number, number]; }), -118, '#080c18'), hills(Array.from({ length: 21 }, (_, i) => [16 + i * 2, Math.sin((i / 20) * Math.PI) * 3.6 * (0.8 + 0.25 * Math.sin(i * 1.1)) - 0.4] as [number, number]), -112, '#0a0f1c'));
   const shore: V[] = []; for (let i = 0; i < 34; i++) { const s = r(); shore.push([-46 + s * 40 + (s > 0.8 ? 32 : 0), 0.35 + r() * 0.7, -108]); } const lamps = bulbs(shore, 0.17, ['#ffb765', '#ffd9a0', '#ffc37a']); g.add(lamps.mesh);
   palm(k, 1.75, -2.3, 3.3, -0.85, 3, 1.05); palm(k, -2.75, -3.0, 4.3, 0.75, 4, 1.15); palm(k, 4.3, -2.4, 4.4, 0.9, 5, 1.15); palm(k, -5.2, -2.2, 3.9, -0.6, 6, 1.1);
@@ -115,5 +115,5 @@ function beach(sky: Sky): Spot {
   k.rod('#c4aa68', [1.2, 0, -1.25], [1.08, 2.55, -1.15], 0.024, 0.018).rod('#c4aa68', [1.08, 2.5, -1.15], [0.7, 2.62, -1.05], 0.014); const A = new THREE.Vector3(-2.05, 3.15, -2.95), B = new THREE.Vector3(1.15, 2.6, -2.3), line = new THREE.QuadraticBezierCurve3(A, new THREE.Vector3(-0.5, 1.35, -2.6), B); k.add(new THREE.TubeGeometry(line, 30, 0.006, 4), '#17131a'); const party = bulbs(Array.from({ length: 14 }, (_, i) => { const p = line.getPoint((i + 0.5) / 14); return [p.x, p.y - 0.035, p.z] as V; })); g.add(party.mesh);
   for (let i = 0; i < 22; i++) k.ball(r() > 0.5 ? '#e9ddc4' : '#b98f78', 0.018 + r() * 0.02, [(r() - 0.5) * 7, 0.012, -2.6 + r() * 1.6], [1, 0.5, 0.8]); for (const [x, z, a] of [[-0.95, -0.95, 0.4], [-0.78, -0.88, 0.1]] as const) k.box('#1d4fa3', 0.09, 0.022, 0.23, [x, 0.014, z], [0, a, 0]).rod('#F2B31E', [x, 0.03, z - 0.07], [x - 0.035, 0.05, z + 0.02], 0.008).rod('#F2B31E', [x, 0.03, z - 0.07], [x + 0.035, 0.05, z + 0.02], 0.008); g.add(k.bake({ receive: true }));
   bangka(far); const boat = far.bake(); boat.position.set(-0.95, 0.02, -4.35); boat.rotation.y = 0.5; g.add(boat);
-  return { group: g, clear: 0.8, lamp: { p: [-0.7, 2.1, -2.5], color: 0xffbe7a, power: 5, far: 9 }, tick: (t) => { lamps.set(t * 0.25); party.set(t * 0.5); boat.position.y = 0.02 + Math.sin(t * 1.1) * 0.03; boat.rotation.x = Math.sin(t * 0.9) * 0.025; boat.rotation.z = Math.sin(t * 0.7 + 1) * 0.015; } };
+  return { group: g, clear: 0.8, lamp: { p: [-0.7, 2.1, -2.5], color: 0xffbe7a, power: 5, far: 9 }, tick: (t) => { time.value = t; lamps.set(t * 0.25); party.set(t * 0.5); boat.position.y = 0.02 + Math.sin(t * 1.1) * 0.03; boat.rotation.x = Math.sin(t * 0.9) * 0.025; boat.rotation.z = Math.sin(t * 0.7 + 1) * 0.015; } };
 }

@@ -17,9 +17,9 @@ export class Kit {
   /** A wire or rope that sags between two points. */
   sag(color: THREE.ColorRepresentation, a: V, b: V, drop: number, r = 0.008) { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), m = A.clone().add(B).multiplyScalar(0.5); m.y -= drop * 2; return this.add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(A, m, B), 18, r, 4), color); }
   bake(o: { shadow?: boolean; receive?: boolean } = {}) {
-    const g = new THREE.Group(), lit = this.lit.toFixed(3); for (const k of ['matte', 'metal', 'glow'] as const) { if (!this.parts[k].length) continue; const geo = mergeGeometries(this.parts[k])!; this.parts[k].forEach((x) => x.dispose());
+    const g = new THREE.Group(), lit = { value: this.lit }; for (const k of ['matte', 'metal', 'glow'] as const) { if (!this.parts[k].length) continue; const geo = mergeGeometries(this.parts[k])!; this.parts[k].forEach((x) => x.dispose());
       const m = k === 'glow' ? new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }) : new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, ...(k === 'metal' ? { roughness: 0.34, metalness: 0.85 } : { roughness: 0.82 }) });
-      if (k !== 'glow') { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * ${lit};`); }; m.customProgramCacheKey = () => 'kit' + lit; }
+      if (k !== 'glow') { m.onBeforeCompile = (s) => { s.uniforms.uLit = lit; s.fragmentShader = `uniform float uLit;\n${s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * uLit;')}`; }; m.customProgramCacheKey = () => 'kit'; /* one shader for every kit */ }
       const mesh = new THREE.Mesh(geo, m); if (k !== 'glow') { mesh.castShadow = !!o.shadow; mesh.receiveShadow = !!o.receive; } g.add(mesh); } return g;
   }
 }

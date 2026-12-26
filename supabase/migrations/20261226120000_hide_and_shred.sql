@@ -1,4 +1,4 @@
--- Hiding can be undone, shredding can't, and reporting is gone. Nothing here opens the lock.
+-- Hiding can be undone, shredding can't. Nothing here opens the lock, and the site as it was keeps working until the new one is up.
 
 -- Puts a letter out of sight, or back. A hidden letter can't be read, isn't counted, and never becomes a firework.
 create function public.set_hidden(p_owner uuid, p_letter uuid, p_hidden boolean) returns text language plpgsql security definer set search_path = '' as $$
@@ -38,7 +38,5 @@ create or replace function public.owner_mailbox(p_owner uuid, p_mailbox uuid) re
   from public.mailboxes m where m.id = p_mailbox and m.owner_id = p_owner
 $$;
 
-drop function public.hide_letter(uuid, uuid, text);
-drop table public.reports;
 revoke execute on function public.set_hidden, public.shred_letter from public, anon, authenticated;
 grant execute on function public.set_hidden, public.shred_letter to service_role;

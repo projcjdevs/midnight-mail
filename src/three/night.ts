@@ -42,7 +42,7 @@ export class Night implements Stage {
     this.camera.position.set(...VIEWS.mailbox.p); this.setLetters(o.letters); this.ro = new ResizeObserver(() => { this.resize(); if (this.ready && this.active) this.composer.render(0.001); }); this.ro.observe(canvas.parentElement!); this.resize();
     // Getting the shaders ready can take a weak phone seconds. Let it happen in the background, so the page keeps answering, and start drawing after.
     this.renderer.debug.checkShaderErrors = false; const warm = async () => {
-      await breath(); if (this.gone) return; const pm = new THREE.PMREMGenerator(this.renderer); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.05).texture; this.scene.environmentIntensity = 0.075; pm.dispose();
+      await breath(); if (this.gone) return; this.shine(); canvas.addEventListener('webglcontextrestored', () => { if (!this.gone) this.shine(); });
       await breath(); if (this.gone) return; this.renderer.setRenderTarget(this.composer.renderTarget1); const all = this.renderer.compileAsync(this.scene, this.camera); this.renderer.setRenderTarget(null); await all;
     };
     this.whenReady = Promise.race([warm(), new Promise((ok) => setTimeout(ok, 6000))]).catch(() => {}).then(() => { if (this.gone) return; this.ready = true; if (this.active) this.loop(performance.now()); });
@@ -54,10 +54,16 @@ export class Night implements Stage {
   }
   private reduced: boolean; private ready = false; private gone = false;
   resize() { const p = this.canvas.parentElement; if (!p) return; const w = p.clientWidth || 1, h = p.clientHeight || 1; this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(w, h, false); this.composer.setPixelRatio(this.dpr); this.composer.setSize(w, h); this.camera.aspect = w / h; this.camera.fov = w / h < 0.5 ? 45 : 42; this.camera.updateProjectionMatrix(); this.lift(); const px = (h * this.dpr) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)); this.fw.uniforms.uPx.value = px; this.sparks.uniforms.uPx.value = px; }
+  /** What the enamel and chrome reflect. Drawn again if the phone took the graphics memory away while we were in the background. */
+  private shine() { const pm = new THREE.PMREMGenerator(this.renderer); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.05).texture; this.scene.environmentIntensity = 0.075; pm.dispose(); }
   setName(n: string) { this.box.paint(n || ' '); } setColor(c: string) { this.box.setColor(c); }
+  /** Scenery on its way out. It's let go after the next picture, so what comes in can use the same shaders. */
+  private old: THREE.Object3D[] = [];
+  private leave(o: THREE.Object3D) { o.visible = false; this.old.push(o); }
   setLook(l: Look) {
-    this.box.setDoor(l.door); if (l.place !== this.at) { scrap(this.place.group); this.at = l.place; this.place = makePlace(l.place, this.sky); this.scene.add(this.place.group); this.settleIn(); }
-    for (const [k, t] of this.things) if (!l.extras.includes(k)) { scrap(t.group); this.things.delete(k); }
+    this.settle = 0; /* building takes a moment, and that says nothing about how fast this phone draws */
+    this.box.setDoor(l.door); if (l.place !== this.at) { this.leave(this.place.group); this.at = l.place; this.place = makePlace(l.place, this.sky); this.scene.add(this.place.group); this.settleIn(); }
+    for (const [k, t] of this.things) if (!l.extras.includes(k)) { this.leave(t.group); this.things.delete(k); }
     for (const k of l.extras) if (!this.things.has(k)) { const t = makeExtra(k); this.things.set(k, t); (t.onBox ? this.box.group : this.scene).add(t.group); if (this.ready && !this.reduced) { const s = t.group.scale.clone(); gsap.fromTo(t.group.scale, { x: s.x * 0.82, y: s.y * 0.82, z: s.z * 0.82 }, { x: s.x, y: s.y, z: s.z, duration: 0.32, ease: 'back.out(2)' }); } }
   }
   /** Each place has its own sky and its own lamp. */
@@ -165,7 +171,7 @@ export class Night implements Stage {
     this.place.flash?.(c); if (sum > 0.002) { this.burst.intensity = Math.min(sum, 2.2) * 2.3; this.burst.color.setRGB(c.x / sum, c.y / sum, c.z / sum); dir.divideScalar(sum); dir.z = Math.max(dir.z, -9); this.burst.position.copy(dir.normalize().multiplyScalar(14)).add(this.burst.target.position); if (this.burst.position.z < -9) this.burst.position.z = -9; } else this.burst.intensity = 0;
     const t = this.fw.time; if (!this.reduced) { this.place.tick?.(t); for (const x of this.things.values()) x.tick?.(t); } this.parol.rotation.y = Math.sin(t * 0.7) * 0.35; this.parol.rotation.z = Math.sin(t * 0.9 + 1) * 0.035; this.camera.lookAt(this.look.x + Math.sin(t * 0.31) * 0.012, this.look.y + Math.sin(t * 0.43) * 0.01, this.look.z); this.sparks.points.lookAt(this.camera.position);
     // Shadows are a second and third drawing of everything. So the street lamp and the fireworks take turns, and a firework only casts one while you'd notice it.
-    this.tock ^= 1; if (this.tock) this.street.shadow.needsUpdate = true; else if (sum > 0.04) this.burst.shadow.needsUpdate = true; this.composer.render(dt); this.onFrame?.(this.canvas);
+    this.tock ^= 1; if (this.tock) this.street.shadow.needsUpdate = true; else if (sum > 0.04) this.burst.shadow.needsUpdate = true; this.composer.render(dt); if (this.old.length) this.old.splice(0).forEach(scrap); this.onFrame?.(this.canvas);
   }
   get time() { return this.fw.time; } set onBang(f: Bang | undefined) { this.fw.onBang = f; }
   salute(ls: Letter[]) { ls.slice(0, 5).forEach((l, i) => this.fw.burst(this.skyPoint(i * 2 + 1, 9), l.shell, l.style.color, 3.3, i * 0.16)); }

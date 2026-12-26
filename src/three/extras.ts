@@ -1,14 +1,14 @@
 /** Things people put on or around their mailbox. Each has its own spot, clear of the letters on the floor, the crate and the way the letters fly, so any of them go together. */
-import * as THREE from 'three'; import { Kit } from './kit'; import { BOX } from './world'; import { rng } from '../lib/draw'; import type { Extra } from '../lib/mailbox';
+import * as THREE from 'three'; import { Kit } from './kit'; import { BOX } from './world'; import { FACE, sign } from './places'; import { rng } from '../lib/draw'; import type { Extra } from '../lib/mailbox';
 type V = [number, number, number];
 export interface Thing { group: THREE.Group; /** Fixed to the mailbox, in its own space. */ onBox?: boolean; tick?: (t: number) => void }
 const { w: W, h: H, d: D } = BOX;
-export function makeExtra(id: Extra): Thing { return { lights, cat, fruits, flags, horns, chair, plant }[id](); }
+export function makeExtra(id: Extra): Thing { return { lights, cat, fruits, flags, horns, chair, plant, beer, kwitis }[id](); }
 /** Christmas lights around the front and back of the hood. */
 function lights(): Thing {
   const g = new THREE.Group(), at: V[] = [], wire: THREE.Vector3[] = [], R = W / 2 + 0.024, hoop = (z: number, n: number, back = false) => { const side = H - W / 2, total = side * 2 + Math.PI * R; for (let i = 0; i <= n; i++) { let q = ((back ? n - i : i) / n) * total, x: number, y: number; if (q < side) { x = -R; y = q; } else if (q < side + Math.PI * R) { const a = Math.PI - (q - side) / R; x = Math.cos(a) * R; y = side + Math.sin(a) * R; } else { x = R; y = side - (q - side - Math.PI * R); } wire.push(new THREE.Vector3(x, y, z + Math.sin(i * 1.7) * 0.012)); if (i % 2) at.push([x * 1.03, y + (y > side ? 0.012 : 0), z + Math.sin(i * 1.7) * 0.02]); } };
   hoop(-0.075, 34); wire.push(new THREE.Vector3(R, 0.12, -D * 0.5)); hoop(-D + 0.08, 26, true); const k = new Kit(0.05); k.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wire), 190, 0.0042, 4), '#143a24'); g.add(k.bake());
-  const m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0155, 8, 6), new THREE.MeshBasicMaterial({ toneMapped: false }), at.length), M = new THREE.Matrix4(), c = new THREE.Color(), COL = ['#FF5A3C', '#FFC04A', '#4FD08A', '#5F9BFF', '#FF6FB0'], tick = (t: number) => { at.forEach((_, i) => m.setColorAt(i, c.set(COL[i % 5]).multiplyScalar(0.35 + 1.9 * (0.5 + 0.5 * Math.sin(t * 2.2 + (i % 5) * 1.257)) ** 2))); m.instanceColor!.needsUpdate = true; }; at.forEach((p, i) => m.setMatrixAt(i, M.makeTranslation(...p))); m.frustumCulled = false; tick(0.6); g.add(m); return { group: g, onBox: true, tick };
+  const m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0155, 8, 6), new THREE.MeshBasicMaterial({ toneMapped: false }), at.length), M = new THREE.Matrix4(), c = new THREE.Color(), COL = ['#FF5A3C', '#FFC04A', '#4FD08A', '#5F9BFF', '#FF6FB0'].map((x) => new THREE.Color(x)), tick = (t: number) => { at.forEach((_, i) => m.setColorAt(i, c.copy(COL[i % 5]).multiplyScalar(0.35 + 1.9 * (0.5 + 0.5 * Math.sin(t * 2.2 + (i % 5) * 1.257)) ** 2))); m.instanceColor!.needsUpdate = true; }; at.forEach((p, i) => m.setMatrixAt(i, M.makeTranslation(...p))); m.frustumCulled = false; tick(0.6); g.add(m); return { group: g, onBox: true, tick };
 }
 /** A puspin, asleep on the warmest spot, one ear open. */
 function cat(): Thing {
@@ -52,4 +52,39 @@ function plant(): Thing {
   for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283 + r(), l = 0.36 + r() * 0.34, out = 0.1 + r() * 0.17, tip: V = [Math.cos(a) * out, 0.27 + l, Math.sin(a) * out]; k.rod('#5c4a2c', [Math.cos(a) * 0.03, 0.25, Math.sin(a) * 0.03], tip, 0.008, 0.005); for (let j = 0; j < 9; j++) { const t = 0.3 + (j / 9) * 0.72; leafy([tip[0] * t, 0.25 + l * t, tip[2] * t], a + j * 2.4, 0.35 - r() * 0.7, 0.1 + r() * 0.05, j % 3 ? '#2f7a3c' : '#49964a'); }
     if (i % 2 === 0) { const f = a + 0.4; for (let p = 0; p < 5; p++) k.ball('#e23a4a', 0.036, [tip[0] + Math.cos(f + p * 1.257) * 0.038, tip[1] + 0.015, tip[2] + Math.sin(f + p * 1.257) * 0.038 + 0.01], [1, 0.34, 1]); k.rod('#f6c64a', [tip[0], tip[1] + 0.01, tip[2] + 0.01], [tip[0] + 0.012, tip[1] + 0.085, tip[2] + 0.03], 0.005, 0.007); } }
   g.add(k.bake({ shadow: true, receive: true })); g.position.set(0.92, 0, -0.98); g.scale.setScalar(1.2); return { group: g };
+}
+/** A horse's head looking left, drawn on a square of side `s`. Our own horse, not the brewery's. */
+function horse(c: CanvasRenderingContext2D, x: number, y: number, s: number, col: string, mane: string) {
+  c.save(); c.translate(x, y); c.scale(s / 100, s / 100); c.fillStyle = mane; c.beginPath(); c.moveTo(60, 16); c.bezierCurveTo(82, 10, 104, 40, 100, 98); c.lineTo(84, 98); c.bezierCurveTo(88, 60, 80, 34, 60, 24); c.fill();
+  c.fillStyle = col; c.beginPath(); c.moveTo(56, 22); c.lineTo(58, 3); c.lineTo(69, 19); c.bezierCurveTo(86, 34, 92, 64, 89, 98); c.lineTo(40, 98); c.bezierCurveTo(50, 84, 55, 74, 53, 61); c.bezierCurveTo(44, 62, 38, 66, 32, 72); c.bezierCurveTo(24, 77, 11, 71, 12, 60); c.bezierCurveTo(14, 51, 28, 41, 36, 29); c.bezierCurveTo(41, 22, 48, 20, 56, 22); c.fill();
+  c.fillStyle = mane; c.beginPath(); c.ellipse(45, 35, 3.6, 2.8, 0.5, 0, 7); c.ellipse(20, 59, 2.4, 1.8, 0, 0, 7); c.fill(); c.restore();
+}
+/** A red case of a dozen big brown bottles, two of them already out. */
+function beer(): Thing {
+  const k = new Kit(0.13), g = new THREE.Group(), w = 0.46, d = 0.35, h = 0.27, red = '#d3231b', deep = '#8f1410', glass = '#6b3212', cap = '#e8b93a', wall = 0.016;
+  const bottle = (x: number, y: number, z: number, whole: boolean) => { if (whole) k.rod(glass, [x, y, z], [x, y + 0.19, z], 0.042, 0.042, undefined, 14).rod(glass, [x, y + 0.19, z], [x, y + 0.245, z], 0.042, 0.019, undefined, 14); k.rod(glass, [x, y + 0.24, z], [x, y + 0.315, z], 0.019, 0.0155, undefined, 10).rod('#f3ebd8', [x, y + 0.262, z], [x, y + 0.288, z], 0.0195, 0.0185, undefined, 10).rod(cap, [x, y + 0.313, z], [x, y + 0.328, z], 0.0205, 0.0185, undefined, 10); };
+  k.box(deep, w - 0.02, 0.02, d - 0.02, [0, 0.012, 0]).box('#2a0a07', w - 0.04, 0.01, d - 0.04, [0, 0.2, 0]);
+  for (const s of [-1, 1]) { // long sides are solid with a rim; short sides have a hole to carry it by
+    k.box(red, w, h - 0.02, wall, [0, h / 2, (s * (d - wall)) / 2]).box(red, wall, 0.15, d, [(s * (w - wall)) / 2, 0.085, 0]).box(red, wall, 0.032, d, [(s * (w - wall)) / 2, h - 0.026, 0]);
+    for (const z of [-1, 1]) k.box(red, wall, 0.09, d * 0.27, [(s * (w - wall)) / 2, 0.2, z * d * 0.365]).box(red, 0.034, h, 0.034, [(s * (w - 0.024)) / 2, h / 2, (z * (d - 0.024)) / 2]);
+    k.box(red, w + 0.02, 0.022, 0.026, [0, h - 0.008, (s * (d - 0.01)) / 2]).box(red, 0.026, 0.022, d + 0.02, [(s * (w - 0.01)) / 2, h - 0.008, 0]).box(red, w + 0.014, 0.02, 0.024, [0, 0.016, (s * (d - 0.01)) / 2]);
+  }
+  for (let i = 0; i < 3; i++) k.box(red, 0.01, 0.05, d - 0.03, [(i - 1) * 0.108, h - 0.04, 0]); for (const z of [-0.055, 0.055]) k.box(red, w - 0.03, 0.05, 0.01, [0, h - 0.04, z]);
+  for (let x = 0; x < 4; x++) for (let z = 0; z < 3; z++) if (!(x === 3 && z === 2) && !(x === 2 && z === 2)) bottle((x - 1.5) * 0.108, 0.02, (z - 1) * 0.108, false);
+  const out: V[] = [[0.33, 0, 0.08], [0.29, 0, 0.21]]; for (const p of out) bottle(...p, true); k.rod(cap, [0.18, 0, 0.27], [0.18, 0.007, 0.27], 0.02, 0.018, undefined, 10);
+  g.add(k.bake({ shadow: true, receive: true })); const board = sign(w - 0.05, 0.15, 640, (c, W2, H2) => { c.fillStyle = red; c.fillRect(0, 0, W2, H2); c.fillStyle = '#fff3d6'; horse(c, W2 * 0.015, H2 * 0.05, H2 * 0.9, '#fff3d6', '#ecb63a'); c.fillStyle = '#fff3d6'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `italic 800 ${H2 * 0.4}px ${FACE}`; c.fillText('PULANG', W2 * 0.655, H2 * 0.3, W2 * 0.62); c.fillText('KABAYO', W2 * 0.655, H2 * 0.72, W2 * 0.62); }, 0.22); board.position.set(0, 0.137, d / 2 + 0.002); g.add(board);
+  for (const [x, y, z] of out) { const l = sign(1, 1, 128, (c, W2, H2) => { c.fillStyle = '#f7ecd0'; c.fillRect(0, 0, W2, H2); c.fillStyle = red; c.fillRect(0, 0, W2, H2 * 0.1); c.fillRect(0, H2 * 0.9, W2, H2 * 0.1); horse(c, W2 * 0.24, H2 * 0.17, W2 * 0.56, red, '#8f1410'); }, 0.2); l.geometry.dispose(); l.geometry = new THREE.CylinderGeometry(0.0428, 0.0428, 0.092, 16, 1, true, -1.0, 2.1); l.position.set(x, y + 0.108, z); l.rotation.y = 0.35; g.add(l); }
+  g.position.set(-0.76, 0, -0.04); g.rotation.y = 0.32; return { group: g };
+}
+/** For later: rockets in a milk can, a fountain and a roll of firecrackers. Nobody has lit anything. */
+function kwitis(): Thing {
+  const k = new Kit(0.12), g = new THREE.Group(), COL = ['#E8442E', '#F2B31E', '#2F6FD0', '#37A36B', '#E45FA0', '#E8442E'], fuse = '#cfc6ae', stick = '#c9a05c';
+  k.add(new THREE.CylinderGeometry(0.075, 0.075, 0.19, 20, 1, true), '#cfd3d4', { p: [0, 0.095, 0] }, 'metal').add(new THREE.CylinderGeometry(0.0765, 0.0765, 0.12, 20, 1, true), '#f3ebd8', { p: [0, 0.095, 0] }).add(new THREE.CylinderGeometry(0.0772, 0.0772, 0.034, 20, 1, true), '#C5271C', { p: [0, 0.095, 0] }).add(new THREE.CylinderGeometry(0.07, 0.07, 0.01, 16), '#5b4a36', { p: [0, 0.13, 0] });
+  COL.forEach((c, i) => { const a = (i / 6) * 6.283 + 0.3, lean = 0.17 + (i % 3) * 0.05, L = 0.6 + (i % 2) * 0.07, dir = new THREE.Vector3(Math.cos(a) * lean, 1, Math.sin(a) * lean).normalize(), from = new THREE.Vector3(Math.cos(a) * 0.03, 0.02, Math.sin(a) * 0.03), at = (q: number, off = 0): V => { const p = from.clone().addScaledVector(dir, q); return [p.x + Math.cos(a) * off, p.y, p.z + Math.sin(a) * off]; };
+    k.rod(stick, at(0), at(L), 0.0055).rod(c, at(L - 0.15, 0.024), at(L + 0.03, 0.024), 0.0235, 0.0235, undefined, 12).rod('#f3ebd8', at(L - 0.1, 0.024), at(L - 0.075, 0.024), 0.0242, 0.0242, undefined, 12).rod(COL[(i + 1) % 5], at(L + 0.03, 0.024), at(L + 0.095, 0.024), 0.027, 0.001, undefined, 12); const f = at(L - 0.15, 0.024); k.rod(fuse, f, [f[0] + Math.cos(a) * 0.012, f[1] - 0.055, f[2] + Math.sin(a) * 0.012], 0.0035); });
+  // a fountain: a striped paper cone with its fuse still whole
+  const X = 0.2, Z = 0.1; for (let i = 0; i < 5; i++) k.rod(['#6A4BA8', '#F2B31E'][i % 2], [X, i * 0.036, Z], [X, (i + 1) * 0.036, Z], 0.07 - i * 0.0115, 0.07 - (i + 1) * 0.0115, undefined, 18); k.rod(fuse, [X, 0.18, Z], [X + 0.02, 0.235, Z + 0.006], 0.004);
+  // a string of red firecrackers, curled up on the floor
+  for (let i = 0; i < 34; i++) { const a = 0.5 + i * 0.33, R = 0.035 + i * 0.0029, x = -0.19 + Math.cos(a) * R, z = 0.13 + Math.sin(a) * R; k.rod(i % 6 ? '#d8291f' : '#F2B31E', [x - Math.cos(a) * 0.004, 0.004, z - Math.sin(a) * 0.004], [x + Math.cos(a) * 0.004, 0.048, z + Math.sin(a) * 0.004], 0.0085, 0.0085, undefined, 6); if (i > 32) k.rod(fuse, [x, 0.045, z], [x - 0.05, 0.03, z + 0.05], 0.0035); }
+  g.add(k.bake({ shadow: true, receive: true })); g.position.set(0.5, 0, -0.34); g.rotation.y = 0.2; return { group: g };
 }

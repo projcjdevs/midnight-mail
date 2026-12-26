@@ -10,7 +10,7 @@ export function useAtmosphere() {
   useEffect(() => { document.documentElement.style.setProperty('--grain', `url(${grainTile().toDataURL('image/webp', 0.8)})`); void loadFonts(); const taps = ['pointerup', 'touchend', 'click', 'keydown']; for (const e of taps) addEventListener(e, unlock, { passive: true }); const v = () => pauseAll(document.hidden); document.addEventListener('visibilitychange', v); return () => { for (const e of taps) removeEventListener(e, unlock); document.removeEventListener('visibilitychange', v); }; }, []);
 }
 /** There is one rooftop, and it moves from page to page: building it takes a phone seconds. Paused while no page shows it, and taken down for good after a minute of that. */
-let roof: Stage | 'flat' | null = null, closing: ReturnType<typeof setTimeout> | undefined;
+let roof: Stage | 'flat' | null = null, shown = false, closing: ReturnType<typeof setTimeout> | undefined;
 const takeDown = () => { const n = roof; if (!n || n === 'flat') return; roof = null; n.dispose(); };
 type MakeStage = (c: HTMLCanvasElement, o: { name: string; color: string; look: Look; letters: Letter[]; reduced?: boolean }, wanted: () => boolean) => Promise<Stage | null>;
 /** Fetched as soon as the page's own code runs, not after it has drawn. */
@@ -23,11 +23,11 @@ export function useNight(first?: { name: string; look?: Look; letters: Letter[] 
   const ref = useRef<HTMLDivElement>(null), [night, setNight] = useState<Stage | 'flat' | null>(null), [lit, setLit] = useState(() => roof !== null);
   useLayoutEffect(() => { // before the page is painted, so the mailbox never blinks between pages
     let mine: Stage | undefined, dead = false; clearTimeout(closing); const s = useStore.getState(), o = { name: first?.name ?? s.owner, color: s.color, look: first?.look ?? s.look, letters: first?.letters ?? s.letters };
-    const take = (n: Stage) => { mine = n; n.onBang = (k, p, x, sh) => { if (n.active) bang(k, p, x, sh); }; n.onLand = () => sfx('land', { gain: 0.5 }); n.onPiece = () => sfx('paper', { gain: 0.22, rate: 1.2 }); setNight(n); void n.whenReady.then(() => { if (!dead) setLit(true); }); }, flat = () => { setNight('flat'); setLit(true); };
+    const take = (n: Stage) => { mine = n; shown = true; n.onBang = (k, p, x, sh) => { if (n.active) bang(k, p, x, sh); }; n.onLand = () => sfx('land', { gain: 0.5 }); n.onPiece = () => sfx('paper', { gain: 0.22, rate: 1.2 }); setNight(n); void n.whenReady.then(() => { if (!dead) setLit(true); }); }, flat = () => { setNight('flat'); setLit(true); };
     if (roof === 'flat') flat(); else if (roof) { roof.move(ref.current!, o); take(roof); }
     else void Promise.all([code(), loadFonts()]).then(async ([make]) => { if (dead || !ref.current) return; const c = document.createElement('canvas'); ref.current.append(c);
-      try { const n = await make(c, { ...o, reduced: reducedMotion() }, () => !dead); if (!n) return c.remove(); roof = n; c.addEventListener('webglcontextlost', () => { if (roof === n && !n.active) takeDown(); }); take(n); } catch (e) { console.warn('3D unavailable', e); roof = 'flat'; flat(); } }).catch(() => { if (!dead) flat(); }); // no signal: the words still work
-    return () => { dead = true; if (!mine) return; mine.stop(); mine.setActive(false); mine.onFrame = mine.onLand = mine.onPiece = undefined; closing = setTimeout(takeDown, 60000); };
+      try { const n = await make(c, { ...o, reduced: reducedMotion() }, () => !dead); if (!n) return c.remove(); roof = n; c.addEventListener('webglcontextlost', () => { if (roof === n && !shown) takeDown(); /* on a page, it comes back by itself */ }); take(n); } catch (e) { console.warn('3D unavailable', e); roof = 'flat'; flat(); } }).catch(() => { if (!dead) flat(); }); // no signal: the words still work
+    return () => { dead = true; if (!mine) return; shown = false; mine.stop(); mine.setActive(false); mine.onFrame = mine.onLand = mine.onPiece = undefined; closing = setTimeout(takeDown, 60000); };
   }, []); // eslint-disable-line
   return [ref, night, lit] as const;
 }

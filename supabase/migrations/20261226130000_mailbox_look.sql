@@ -5,7 +5,7 @@ alter table public.mailboxes add constraint only_a_look check (coalesce(
   and (not look ? 'place' or (jsonb_typeof(look -> 'place') = 'string' and look ->> 'place' ~ '^[a-z]{1,12}$'))
   and (not look ? 'door' or (jsonb_typeof(look -> 'door') = 'string' and look ->> 'door' ~ '^[a-z]{1,12}$'))
   and (not look ? 'extras' or (jsonb_typeof(look -> 'extras') = 'array' and jsonb_array_length(look -> 'extras') <= 12
-       and not jsonb_path_exists(look, '$.extras[*] ? (@.type() != "string" || !(@ like_regex "^[a-z]{1,12}$"))'))), false));
+       and not jsonb_path_exists(look, 'strict $.extras[*] ? (@.type() != "string" || !(@ like_regex "^[a-z]{1,12}$"))'))), false));
 
 -- The same two functions as before, with the look added. Nothing else changed.
 create or replace function public.public_mailbox(p_slug text) returns jsonb language sql stable security definer set search_path = '' as $$

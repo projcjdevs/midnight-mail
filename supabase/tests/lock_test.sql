@@ -52,7 +52,7 @@ begin
   update public.mailboxes set show_count = false where id = tb; for i in 1..4 loop perform public.drop_letter('test-lock-t', gen_random_uuid(), cover, body); end loop;
   r := public.public_mailbox('test-lock-t'); assert r -> 'count' = 'null' and jsonb_array_length(r -> 'pile') = 3, 'a hidden count shows';
   assert public.set_hidden(a, lf, true) = 'missing' and jsonb_array_length(public.owner_mailbox(b, fb) -> 'letters') = 1, 'someone else can hide it'; assert public.set_hidden(b, lf, true) = 'ok' and public.set_hidden(b, lf, true) = 'ok', 'could not hide';
-  assert public.read_letter(b, lf) ->> 'status' = 'missing' and (public.public_mailbox('test-lock-far') ->> 'count')::int = 0 and jsonb_array_length(public.owner_mailbox(b, fb) -> 'letters') = 0, 'a hidden letter shows';
+  assert public.read_letter(b, lf) ->> 'status' = 'missing' and (public.public_mailbox('test-lock-far') ->> 'count')::int = 0 and jsonb_array_length(public.public_mailbox('test-lock-far') -> 'pile') = 0 and jsonb_array_length(public.owner_mailbox(b, fb) -> 'letters') = 0, 'a hidden letter shows';
   r := public.owner_mailbox(b, fb); assert jsonb_array_length(r -> 'hidden') = 1 and r -> 'hidden' -> 0 ->> 'id' = lf::text and r::text not like '%secret%', 'the hidden list is wrong or leaks';
   assert public.public_mailbox('test-lock-far')::text not like '%hidden%', 'visitors can tell something is hidden';
   assert public.set_hidden(a, lf, false) = 'missing', 'someone else can put it back'; assert public.set_hidden(b, lf, false) = 'ok', 'could not put it back'; r := public.owner_mailbox(b, fb); assert jsonb_array_length(r -> 'letters') = 1 and jsonb_array_length(r -> 'hidden') = 0, 'a letter put back is not back';
@@ -63,7 +63,7 @@ begin
   r := public.shred_letter(a, l2); assert r ->> 'status' = 'shredded' and r -> 'files' -> 0 ->> 'path' = 'test/lock.jpg' and jsonb_array_length(r -> 'files') = 1 and r::text not like '%secret%', 'shredding went wrong';
   assert public.read_letter(a, l2) ->> 'status' = 'missing' and public.shred_letter(a, l2) ->> 'status' = 'missing' and not exists (select from public.letters where id = l2), 'a shredded letter is still there';
   assert (select letter_id is null and created_at < now() - interval '4 hours' from public.media where id = pic), 'the daily job would miss its files';
-  r := public.shred_letter(b, lf); assert r ->> 'status' = 'shredded' and r::text not like '%secret%', 'LEAK while shredding before midnight';
+  assert public.set_hidden(b, lf, true) = 'ok', 'could not hide it before shredding'; r := public.shred_letter(b, lf); assert r ->> 'status' = 'shredded' and r::text not like '%secret%', 'LEAK while shredding before midnight';
   update public.mailboxes set accepting = false where id = fb; assert public.drop_letter('test-lock-far', gen_random_uuid(), cover, body) ->> 'status' = 'closed', 'closed mailbox took a letter';
   -- Spam can't fill a mailbox for good: 300 letters fit, and hiding one makes room.
   update public.mailboxes set accepting = true where id = fb; for i in 1..300 loop r := public.drop_letter('test-lock-far', gen_random_uuid(), cover, body); end loop; assert r ->> 'status' = 'sent', 'fewer than 300 letters fit';
@@ -73,7 +73,7 @@ begin
   -- The look is seen by visitors: a few plain words fit in it, a message doesn't.
   update public.mailboxes set look = '{"place":"street","door":"sun","extras":["cat","lights"]}' where id = fb;
   assert public.public_mailbox('test-lock-far') -> 'look' ->> 'place' = 'street' and public.owner_mailbox(b, fb) -> 'look' -> 'extras' ->> 1 = 'lights', 'the look does not come back';
-  foreach q in array array['{"place":"<b>hi</b>"}', '{"door":"two words"}', '{"door":7}', '{"place":null}', '{"note":"hi"}', '{"extras":"cat"}', '{"extras":["cat",{"a":"secret"}]}', '{"extras":[7]}', '{"extras":["Meet me at 5"]}', '{"extras":["a","a","a","a","a","a","a","a","a","a","a","a","a"]}', '[]', '"roof"', 'null'] loop
+  foreach q in array array['{"place":"<b>hi</b>"}', '{"door":"two words"}', '{"door":7}', '{"place":null}', '{"note":"hi"}', '{"extras":"cat"}', '{"extras":["cat",{"a":"secret"}]}', '{"extras":[7]}', '{"extras":[["meet","me","at","five"]]}', '{"extras":["Meet me at 5"]}', '{"extras":["a","a","a","a","a","a","a","a","a","a","a","a","a"]}', '[]', '"roof"', 'null'] loop
     ok := false; begin update public.mailboxes set look = q::jsonb where id = fb; exception when check_violation then ok := true; end; assert ok, 'this got into the look: ' || q;
   end loop;
   reset role;

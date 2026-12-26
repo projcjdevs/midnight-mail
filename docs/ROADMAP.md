@@ -49,6 +49,7 @@ Built on Dec 26 and rehearsed in two browsers on the laptop, one with its intern
 Built on Dec 26. What's still open needs the real apps and the Supabase dashboard.
 - [x] The daily job (4 AM Manila) removes uploads never sent (older than 3 hours), files whose mailbox is gone, and old rate counts
 - [ ] In-app browser screen (Messenger, Instagram, Facebook, TikTok). Built: Android gets a button that opens the phone's browser, iPhones get told where the app's menu is, both can copy the link, and the server stops a too-early tap on the Google button. **Not yet tried in the real apps**
+- [x] The owner tried it (Dec 26): the link shows whose mailbox it is in Discord, a friend has a mailbox of their own, and signing in works from other apps
 - [ ] In Supabase: turn off email sign-in
 - [x] Rate limits, hide (can be undone), shred (can't, and asks three times), stop accepting, hide the count, delete my mailbox
 - [x] Storage at a glance with `npm run status`; error pages in our own voice
@@ -59,11 +60,12 @@ Built on Dec 26. What's still open needs the real apps and the Supabase dashboar
 ## The look, decided (Dec 26)
 **The 3D rooftop stays.** People the owner asked preferred it over the all-scrapbook try-out, which is gone from the code (it's in the history, commit `1ac0fab`).
 - [x] The panel for making a mailbox no longer covers the mailbox on phones
-- [x] More Filipino, and more to choose: four places for the mailbox to stand (rooftop, street with a jeepney, province, beach), painted doors, things around it, and changing all of it later. Built and tried on the laptop; **not yet on real phones**
+- [x] More Filipino, and more to choose: four places for the mailbox to stand (rooftop, street with a jeepney, province, beach), painted doors, up to three things around it (a case of beer and unlit fireworks came last), and changing all of it later. Built and tried on the laptop; **not yet on real phones**
 
 ## 5. Polish and freeze (Wed 30)
-- [ ] **Centre-align the UI** (everything handwritten inside a letter stays as written)
-- [ ] Cheap Android, small iPhone, reduced motion, sound off
+- [x] **Centre-align the UI** (everything handwritten inside a letter stays as written)
+- [x] The owner's menu, redone: change the design later, yes-or-no choices, no more underlined words to press
+- [ ] Cheap Android and small iPhone in the hand. On the laptop: phones from 320 to 412 wide, sideways, desktop and reduced motion are checked
 - [ ] Second full rehearsal, back up the database
 - [ ] **Freeze at 9 PM**
 
