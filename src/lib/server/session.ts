@@ -1,7 +1,7 @@
 import 'server-only';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { cookies, headers } from 'next/headers';
-import { mailboxName } from './checks'; import { Busy, env } from './db';
+import { mailboxName } from './checks'; import { Busy, env, soon } from './db';
 /** The visitor's own address, set by Vercel (a browser can't fake it there). */
 export const address = async () => { const h = await headers(); return (h.get('x-real-ip') ?? h.get('x-forwarded-for')?.split(',')[0] ?? '').trim(); };
 /** The signed-in owner. Lives in HttpOnly cookies, so page scripts can never read the session. Use only in route handlers, which can write the refreshed cookies back.
@@ -10,7 +10,7 @@ export async function auth() {
   const jar = await cookies(), ip = await address(), waiting: { name: string; value: string; options: CookieOptions }[] = [];
   // Supabase limits sign-ins per address. Without the forwarded one, everybody would share our server's.
   const client = createServerClient(env('NEXT_PUBLIC_SUPABASE_URL'), env('SUPABASE_SECRET_KEY'), {
-    cookieOptions: { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/' }, global: { headers: ip ? { 'sb-forwarded-for': ip } : {} },
+    cookieOptions: { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/' }, global: { fetch: soon, headers: ip ? { 'sb-forwarded-for': ip } : {} },
     cookies: { getAll: () => jar.getAll(), setAll: (all) => { waiting.push(...all); } },
   });
   // `anew`: coming back from Google the browser doesn't show us its old session, so clear any pieces of it the new one doesn't overwrite.

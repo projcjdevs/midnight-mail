@@ -52,7 +52,7 @@ $$;
 revoke execute on function public.tally, public.tally_letter, public.numbers from public, anon, authenticated;
 grant execute on function public.tally, public.tally_letter, public.numbers to service_role;
 
--- What happened before today, from the outsides of the letters that are here. Their insides aren't looked at, so scrapbook pages count from now on.
+-- What happened before today, from the outsides of the letters that are here. Their insides aren't looked at, so scrapbook pages and their kinds count from now on.
 insert into public.tallies (day, what, n)
 select day, what, count(*) from (
   select (created_at at time zone 'Asia/Manila')::date as day, 'mailbox' as what from public.mailboxes where not is_test

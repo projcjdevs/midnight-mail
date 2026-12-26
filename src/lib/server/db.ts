@@ -8,8 +8,10 @@ export class NotSetUp extends Error { constructor(what: string) { super(`${what}
 export class Busy extends Error {}
 export const env = (k: string) => { const v = process.env[k]?.trim(); if (!v) throw new NotSetUp(k); return v; };
 let client: SupabaseClient | undefined;
+/** Gives up after ten seconds. Otherwise every phone would hold on to our server while the database is stuck. The phones try again by themselves. */
+export const soon: typeof fetch = (u, o) => { const end = AbortSignal.timeout(10000); return fetch(u, { ...o, signal: o?.signal ? AbortSignal.any([o.signal, end]) : end }); };
 /** The secret-key client. Server only: it can call the functions in supabase/migrations, but not read letters.body. */
-export const db = () => (client ??= createClient(env('NEXT_PUBLIC_SUPABASE_URL'), env('SUPABASE_SECRET_KEY'), { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }));
+export const db = () => (client ??= createClient(env('NEXT_PUBLIC_SUPABASE_URL'), env('SUPABASE_SECRET_KEY'), { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }, global: { fetch: soon } }));
 export const SLUG = /^[a-z0-9][a-z0-9-]{3,39}$/;
 /** Looked up once per request, even when the page, its title and its preview picture all ask. */
 export const publicMailbox = cache(async (slug: string): Promise<PublicMailbox | null> => {

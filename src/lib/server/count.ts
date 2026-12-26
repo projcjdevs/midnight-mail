@@ -13,7 +13,7 @@ export const madeMailbox = () => later(() => count('tally', { p_what: ['mailbox'
 /** What was chosen for the envelope, and what kinds of things are inside. The design was already checked against our own lists, so nothing typed can end up here. */
 export const sentLetter = (id: string, l: Checked, self: boolean) => later(() => {
   const { hand, shell, style } = l.cover as { hand: string; shell: string; style: { pattern: string; stamp: string } }, kinds = new Set(l.files.values());
-  return count('tally_letter', { p_letter: id, p_event: 'sent', p_what: ['letter', `pages:${(l.words.slides as unknown[]).length}`, `pattern:${style.pattern}`, `stamp:${style.stamp}`, `shell:${shell}`, `hand:${hand}`, ...(self ? ['self'] : []), ...kinds] });
+  return count('tally_letter', { p_letter: id, p_event: 'sent', p_what: ['letter', `pages:${(l.words.slides as unknown[]).length}`, `pattern:${style.pattern}`, `stamp:${style.stamp}`, `shell:${shell}`, `hand:${hand}`, ...(self ? ['self'] : []), ...kinds, ...new Set((l.words.slides as { type: string }[]).map((p) => `page:${p.type}`))] });
 });
 /** Every reading says "opened"; the database counts the first one. */
 export const openedLetter = (id: string) => later(() => count('tally_letter', { p_letter: id, p_event: 'opened', p_what: ['opened'] }));

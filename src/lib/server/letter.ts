@@ -28,8 +28,9 @@ export function letter(b: Record<string, unknown> | null): Checked | null {
 const mark = async () => { let ip = await address(); if (ip.includes(':') && !ip.includes('.')) { const [a, z] = ip.split('::'), h = a.split(':').filter(Boolean), t = z ? z.split(':') : []; ip = (z === undefined ? h : [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t]).slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '').toLowerCase()).join(':'); } return createHmac('sha256', env('RATE_SALT')).update(ip).digest('base64url').slice(0, 24); };
 const allow = async (bucket: string, max: number) => { const { data, error } = await db().rpc('allow', { p_bucket: bucket, p_seconds: 3600, p_max: max }); if (error) throw error; return data === true; };
 /** Generous, because many phones on one mobile network share an address. */
-export const mayUpload = async () => allow(`up:${await mark()}`, 90);
-export const maySend = async (mailbox: string) => (await allow(`from:${await mark()}`, 30)) && allow(`to:${mailbox}`, 60);
+export const mayUpload = async (mailbox: string) => { const m = await mark(); return (await allow(`up:${m}`, 300)) && allow(`up:${mailbox}:${m}`, 40); };
+/** Counted for each writer in each mailbox, never for the mailbox as a whole: then one stranger could use it all up and shut everybody else out. */
+export const maySend = async (mailbox: string) => { const m = await mark(); return (await allow(`from:${m}`, 150)) && allow(`to:${mailbox}:${m}`, 40); };
 /** New mailboxes from one address. */
 export const mayMake = async () => allow(`make:${await mark()}`, 60);
 /** First visits from one address, so nobody can blow up the number of visitors. A whole campus or phone network can share one. */
