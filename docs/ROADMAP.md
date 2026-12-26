@@ -41,6 +41,7 @@ Built on Dec 26 and rehearsed in two browsers on the laptop, one with its intern
 - [x] Countdown on server time, show from envelopes already loaded, resume and "keep for later" saved
 - [x] Fix the 14-letter limit in the show
 - [x] `npm run rehearse`: makes a test mailbox with 40 letters that opens in 3 minutes
+- [x] After the phone rehearsal (Dec 26): the mailbox is home after midnight, with the gallery one tap away; a picture of the mailbox to post before or after midnight; a picture of any envelope's outside
 - [ ] Google app set to In production; sign in with an account that isn't yours
 - **Done when:** a full rehearsal works on two phones, one with the internet cut at 10 seconds to go. Then **share with friends**
 

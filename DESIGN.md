@@ -22,4 +22,8 @@
 
 **Writing.** Each step has a title, one sentence saying what the reader will see, one main thing to do, and a bar at the bottom with back and one red button. Only one red button per screen, everywhere. The scrapbook is made by looking at it: small pictures of its real pages in order, tap one to change it below.
 
+**The mailbox is home.** After the show, `/mailbox` opens on the rooftop with the mail lying around the box; one red button leads to the gallery, and the gallery always has a way back.
+
+**Pictures people post** are 1080 by 1920 and look like the real screens: torn note, washi tape, label tape for the address. Words stay clear of the top and bottom strips where Instagram puts its buttons. The mailbox picture never shows a sender’s name, and follows “hide the count”. An envelope’s picture shows only its outside, in front of its own firework; the name can be switched off. Letter text is never in a picture. Practice mailboxes say so instead of showing an address.
+
 **Readable first.** White words need a solid dark backing, never bare polka dots. On coloured paper, use dark ink unless the paper is deep; on brown paper, always dark ink. Never grey something out by fading it. Paper stays paper on phones in dark mode: the page opts out of being repainted (`color-scheme` in globals.css and layout.tsx). Choices people should notice have a title and words, not only coloured dots.
