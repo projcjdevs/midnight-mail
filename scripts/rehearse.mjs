@@ -8,7 +8,7 @@
 // Your real mailbox isn't touched: practice ones are marked is_test, and that mark can't be changed afterwards.
 import { randomUUID } from 'node:crypto'; import { readFile } from 'node:fs/promises'; import { parseArgs } from 'node:util';
 import { createClient } from '@supabase/supabase-js';
-const { values: o, positionals: words } = parseArgs({ allowPositionals: true, options: { minutes: { type: 'string', default: '3' }, letters: { type: 'string', default: '40' }, email: { type: 'string' }, user: { type: 'string' }, site: { type: 'string', default: 'https://midnight-mail.vercel.app' }, clean: { type: 'boolean', default: false } } });
+const { values: o, positionals: words } = parseArgs({ allowPositionals: true, options: { minutes: { type: 'string', default: '3' }, letters: { type: 'string', default: '40' }, email: { type: 'string' }, user: { type: 'string' }, site: { type: 'string', default: 'https://midnightmail.online' }, clean: { type: 'boolean', default: false } } });
 const stop = (m) => { console.error(m); process.exit(1); };
 // When PowerShell drops the "--", npm keeps the option names to itself (as npm_config_*) and passes on only their values.
 const kept = (k) => process.env[`npm_config_${k}`], numbers = kept('letters') === 'true' && kept('minutes') !== 'true' ? ['letters', 'minutes'] : ['minutes', 'letters']; for (const k of ['minutes', 'letters']) if (Number(kept(k)) >= 0) o[k] = kept(k); if (kept('clean') === 'true') o.clean = true;

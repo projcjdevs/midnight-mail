@@ -8,7 +8,7 @@ Rule for every milestone: it's done when it was tried on a real phone at the liv
 - [x] Design, 3D, sounds, writing and reading screens
 - [x] Database, midnight lock and its tests
 - [x] Git, `npm install`, `npm run build` clean on this laptop
-- [x] Public GitHub repository, first deploy on Vercel: https://midnight-mail.vercel.app
+- [x] Public GitHub repository, first deploy on Vercel: https://midnightmail.online (first at https://midnight-mail.vercel.app, which still works)
 - [x] Supabase made, SQL run, **All lock tests passed**
 - **Done when:** the current app opens at our real address
 
