@@ -1,6 +1,6 @@
 /** Plays the files in public/sfx. Browsers only allow sound after a first tap, so everything waits for that. */
 const BASE = process.env.NEXT_PUBLIC_SFX ?? '/sfx/';
-export type Sfx = 'boom1' | 'boom2' | 'boom3' | 'crackle' | 'launch' | 'page' | 'paper' | 'wax' | 'land' | 'tick';
+export type Sfx = 'boom1' | 'boom2' | 'boom3' | 'crackle' | 'launch' | 'page' | 'paper' | 'wax' | 'land' | 'tick' | 'chain' | 'lock' | 'slam' | 'suck';
 export type Scene = 'roof' | 'count' | 'show' | 'table' | 'off';
 type Bed = 'night' | 'auld-lang-syne';
 let ctx: AudioContext | null = null, master: GainNode, on = true, scene: Scene = 'off', hushed = false; const buf = new Map<string, Promise<AudioBuffer | null>>(), beds: Partial<Record<Bed, GainNode>> = {};
@@ -14,6 +14,8 @@ export function audio() { if (!ctx) { claim(); ctx = new AudioContext(); const c
 function load(n: string) { let p = buf.get(n); if (!p) { p = fetch(`${BASE}${n}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((b) => audio().decodeAudioData(b)).catch(() => { buf.delete(n); return null; }); buf.set(n, p); // no signal just now: the next tap tries again
   } return p; }
 export function sfx(n: Sfx, o: { gain?: number; rate?: number; delay?: number; pan?: number; max?: number } = {}) { if (!ctx || !on || ctx.state !== 'running') return; const a = ctx, due = a.currentTime + (o.delay ?? 0); void load(n).then((b) => { if (!b || a.currentTime - due > 0.35) return; const s = a.createBufferSource(), g = a.createGain(), p = a.createStereoPanner(); s.buffer = b; s.playbackRate.value = (o.rate ?? 1) * (0.95 + Math.random() * 0.1); g.gain.value = o.gain ?? 0.6; p.pan.value = Math.max(-0.8, Math.min(0.8, o.pan ?? 0)); s.connect(g).connect(p).connect(master); s.start(Math.max(due, a.currentTime)); }); }
+/** Fetches sounds that only one page uses, before they're needed. */
+export const ready = (...n: Sfx[]) => { if (ctx) for (const x of n) void load(x); };
 /** Light reaches you before the sound does. */
 export function bang(kind: 'launch' | 'burst', power = 1, x = 0, shell?: string) { if (kind === 'launch') return sfx('launch', { gain: 0.2, pan: x }); sfx((['boom1', 'boom2', 'boom3'] as const)[Math.floor(Math.random() * 3)], { gain: 0.62 * power, delay: 0.24, pan: x, rate: 1.12 - power * 0.12 }); if (shell === 'crackle' || shell === 'willow' || shell === 'palm') sfx('crackle', { gain: shell === 'crackle' ? 0.5 : 0.2, delay: 0.75, pan: x }); }
 function bed(n: Bed) { const a = audio(); void load(n).then((b) => { if (!b || beds[n]) return; const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; if (n === 'night') { /* mostly bass, which small phone speakers can't play: lift the part they can */ const f = a.createBiquadFilter(); f.type = 'highshelf'; f.frequency.value = 700; f.gain.value = 12; s.connect(f).connect(g).connect(master); } else s.connect(g).connect(master); s.start(); beds[n] = g; mix(); }); }

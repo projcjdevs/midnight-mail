@@ -1,5 +1,5 @@
 'use client';
-import type { Letter } from '../lib/types'; import { call, sorry, type Reply } from './api';
+import type { Letter } from '../lib/types'; import type { Capsule } from '../lib/mailbox'; import { call, sorry, type Reply } from './api';
 /** Files already uploaded for the letter in progress, so a second try only sends what's missing. */
 let sentUp = new Map<string, string>(), upFor = '';
 const pause = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
@@ -14,17 +14,20 @@ async function upload(slug: string, l: Letter): Promise<string> {
   const done = await Promise.all(r.data.files.map(async (f, i) => { const ok = await put(f.url, files[i]); if (ok) sentUp.set(want[i][0], f.id); return ok; })); return done.includes(false) ? 'upload' : '';
 }
 /** Sends a letter. `key` stays the same however often this is called for one letter, so it can only arrive once. */
-export async function post(slug: string, l: Letter, key: string, me: boolean): Promise<Reply<{ count: number | null }>> {
+export const post = (slug: string, l: Letter, key: string, me: boolean) => deliver<{ count: number | null }>(slug, l, key, `/api/to/${slug}/letters`, { me });
+async function deliver<T>(slug: string, l: Letter, key: string, to: string, more: { me?: boolean }): Promise<Reply<T>> {
   if (upFor !== key) { sentUp = new Map(); upFor = key; } let last = 'offline';
   for (let i = 0; i < 3; i++) {
     if (i) await pause(1200 * i); const e = await upload(slug, l); if (e) { last = e; if (e === 'offline') continue; return { ok: false, error: e }; }
     const id = (u?: string) => (u ? sentUp.get(u) : undefined), { greeting, message, signoff, hand, ink, doodle, caption, intro, closing, style, shell, from, voiceSeconds } = l;
-    const r = await call<{ count: number | null }>('POST', `/api/to/${slug}/letters`, { key, me, from, greeting, message, signoff, hand, ink, doodle, caption, intro, closing, style, shell, voiceSeconds, photo: id(l.photo), voice: id(l.voice), slides: l.slides.map((s) => ({ ...s, photo: s.type === 'photo' ? id(s.photo) : undefined })) });
+    const r = await call<T>('POST', to, { key, ...more, from, greeting, message, signoff, hand, ink, doodle, caption, intro, closing, style, shell, voiceSeconds, photo: id(l.photo), voice: id(l.voice), slides: l.slides.map((s) => ({ ...s, photo: s.type === 'photo' ? id(s.photo) : undefined })) });
     if (r.ok) { sentUp = new Map(); return r; } last = r.error; if (last === 'bad_media') { sentUp = new Map(); continue; } if (last !== 'offline' && last !== 'server') return r;
   }
   return { ok: false, error: last };
 }
+/** Seals a time capsule: the same way as a letter, only it stays with its writer. */
+export async function seal(slug: string, l: Letter, key: string, practice: boolean): Promise<Reply<Capsule & { now: string }>> { return deliver(slug, l, key, `/api/capsule${practice ? '?rehearsal' : ''}`, {}); }
 export const whyNot = (e: string, to: string, me: boolean) => ({
   upload: 'Your photo or voice note didn’t get through. Your letter is safe on this phone, so check your signal and try again.', bad_media: 'Your photo or voice note didn’t get through. Your letter is safe on this phone, so try again.', offline: 'No connection. Your letter is safe on this phone, so try again when you have signal.',
-  no_room: 'There’s no room left for photos and voice notes. Take them out and your words can still go.', slow_down: 'A lot of letters came in at once. Yours is safe on this phone. Try again in an hour.', closed: `${to} isn’t taking any more letters. Your words are still on this phone.`, full: `${to}’s mailbox is full. Your words are still on this phone.`, missing: 'This mailbox was taken down.',
+  no_room: 'There’s no room left for photos and voice notes. Take them out and your words can still go.', slow_down: 'A lot of letters came in at once. Yours is safe on this phone. Try again in an hour.', closed: `${to} isn’t taking any more letters. Your words are still on this phone.`, full: `${to}’s mailbox is full. Your words are still on this phone.`, missing: 'This mailbox was taken down.', have_one: 'There’s already a time capsule in your mailbox. Throw that one away first, or keep these words for later.', too_late: `It’s December 31 already, so this mailbox can’t lock a new one. Your words are still on this phone.`,
   signed_out: me ? 'You’re signed out. Open your mailbox and sign in, then come back here. Your letter is safe on this phone.' : sorry('server'), bad_request: 'Something in this letter can’t be sent. Check the name you signed with, and any odd symbols.' }[e] ?? `${sorry(e)} Your letter is safe on this phone.`);

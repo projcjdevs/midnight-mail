@@ -12,7 +12,7 @@ const lines = (v: unknown, max: number) => { if (typeof v !== 'string') throw ne
 const file = (v: unknown, into: Map<string, 'photo' | 'voice'>, kind: 'photo' | 'voice') => { if (v === undefined || v === null || v === '') return undefined; if (typeof v !== 'string' || !UUID.test(v) || (into.get(v) ?? kind) !== kind) throw new Bad(); into.set(v, kind); return v; };
 export interface Checked { key: string; me: boolean; cover: Record<string, unknown>; words: Record<string, unknown>; files: Map<string, 'photo' | 'voice'> }
 /** The letter as we'll keep it, or null when it isn't one. Photos and the voice note are only ever our own numbers for them, never an address. */
-export function letter(b: Record<string, unknown> | null): Checked | null {
+export function letter(b: Record<string, unknown> | null, most = 700): Checked | null {
   if (!b) return null; try {
     const files: Checked['files'] = new Map(), key = b.key; if (typeof key !== 'string' || !UUID.test(key)) return null;
     const slides = (Array.isArray(b.slides) ? b.slides : []) as unknown[]; if (slides.length > 4) return null;
@@ -20,7 +20,7 @@ export function letter(b: Record<string, unknown> | null): Checked | null {
     const doodle = b.doodle || undefined; if (doodle !== undefined && (typeof doodle !== 'string' || doodle.length > 14000 || !/^M[MLl0-9 -]*$/.test(doodle))) return null;
     const pages = slides.map((x) => { const s = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>, d = SLIDE_TYPES.find((t) => t.type === (s.type as SlideType)); if (!d) throw new Bad(); const p: Record<string, unknown> = { type: d.type, a: '' }; for (const f of d.fields) { const v = f.key === 'a' && d.type !== 'photo' ? must(s.a, f.max) : maybe(s[f.key], f.max); if (v !== undefined) p[f.key] = v; } if (d.type === 'photo') { p.photo = file(s.photo, files, 'photo'); if (!p.photo) throw new Bad(); } return p; });
     const photo = file(b.photo, files, 'photo'), voice = file(b.voice, files, 'voice'), secs = Math.round(Number(b.voiceSeconds));
-    const words = { greeting: must(b.greeting, 40), message: lines(b.message, 700), signoff: must(b.signoff, 20), doodle, photo, caption: photo && maybe(b.caption, 48), intro: must(b.intro, 80), slides: pages, voice, voiceSeconds: voice && Math.min(20, Math.max(1, secs || 1)), closing: must(b.closing, 70) };
+    const words = { greeting: must(b.greeting, 40), message: lines(b.message, most), signoff: must(b.signoff, 20), doodle, photo, caption: photo && maybe(b.caption, 48), intro: must(b.intro, 80), slides: pages, voice, voiceSeconds: voice && Math.min(20, Math.max(1, secs || 1)), closing: must(b.closing, 70) };
     return { key, me: b.me === true, cover, words, files };
   } catch (e) { if (e instanceof Bad) return null; throw e; }
 }
@@ -35,4 +35,10 @@ export const maySend = async (mailbox: string) => { const m = await mark(); retu
 export const mayMake = async () => allow(`make:${await mark()}`, 60);
 /** First visits from one address, so nobody can blow up the number of visitors. A whole campus or phone network can share one. */
 export const mayGreet = async () => allow(`hi:${await mark()}`, 300);
+/** Did its files really arrive in this mailbox, and are they what was announced? (Files already in a letter: this is a retry, and drop_letter knows what to say.) */
+export async function arrived(mailbox: string, l: Checked): Promise<boolean> {
+  const ids = [...l.files.keys()], { data: rows, error } = await db().from('media').select('id, kind, path, mime, bytes, letter_id').eq('mailbox_id', mailbox).in('id', ids); if (error) throw error;
+  if (rows.length !== ids.length || rows.some((m) => m.kind !== l.files.get(m.id))) return false;
+  const there = await Promise.all(rows.filter((m) => !m.letter_id).map(async (m) => { const { data, error: e } = await db().storage.from('letters').info(m.path); if (e && !/not.?found|no such/i.test(`${e.message} ${(e as { code?: string }).code ?? ''}`)) throw e; return !!data && data.size === m.bytes && data.contentType === m.mime; })); return !there.includes(false);
+}
 export async function target(slug: string): Promise<{ id: string; owner_id: string; accepting: boolean } | null> { if (!SLUG.test(slug)) return null; const { data, error } = await db().from('mailboxes').select('id, owner_id, accepting').eq('slug', slug).maybeSingle(); if (error) throw error; return data; }

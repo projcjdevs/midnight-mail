@@ -24,6 +24,8 @@ Read PRODUCT.md (what it is), DESIGN.md (how it looks) and docs/PLAN.md (how it 
 
 `npm run rehearse` makes a practice mailbox with 40 letters that opens in 3 minutes, on the real database, for the only account there is (add the email address when there are more). Open `/mailbox?rehearsal` on the phones. `npm run rehearse 5 12` means 5 minutes and 12 letters, `npm run rehearse clean` removes it. Use these plain words, not `--` options: the owner uses PowerShell, which drops the `--`. It never touches a real mailbox.
 
+`/capsule?rehearsal` is a practice time capsule: it opens after 90 seconds. Its four sounds are made by `tools/make_capsule_sounds.py`.
+
 `npm run status` shows mailboxes, letters and storage, without names or letters.
 
 `npm run numbers` is for the wrap-up after New Year: how many browsers came by, letters sent, what was picked most. Only totals. It also puts pictures to post in `numbers/` (not in git). `npm run numbers words` skips the pictures. Nothing a person typed may ever become a thing we count (`src/lib/server/count.ts`).

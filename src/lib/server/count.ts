@@ -15,6 +15,8 @@ export const sentLetter = (id: string, l: Checked, self: boolean) => later(() =>
   const { hand, shell, style } = l.cover as { hand: string; shell: string; style: { pattern: string; stamp: string } }, kinds = new Set(l.files.values());
   return count('tally_letter', { p_letter: id, p_event: 'sent', p_what: ['letter', `pages:${(l.words.slides as unknown[]).length}`, `pattern:${style.pattern}`, `stamp:${style.stamp}`, `shell:${shell}`, `hand:${hand}`, ...(self ? ['self'] : []), ...kinds, ...new Set((l.words.slides as { type: string }[]).map((p) => `page:${p.type}`))] });
 });
+/** A time capsule was sealed: that it was, and what kinds of things went in. */
+export const sealedCapsule = (l: Checked) => later(() => count('tally', { p_what: ['capsule', ...[...new Set(l.files.values())].map((k) => `capsule:${k}`), ...((l.words.slides as unknown[]).length ? ['capsule:book'] : [])] }));
 /** Every reading says "opened"; the database counts the first one. */
 export const openedLetter = (id: string) => later(() => count('tally_letter', { p_letter: id, p_event: 'opened', p_what: ['opened'] }));
 export const LANDINGS = ['home', 'mailbox', 'example'] as const;

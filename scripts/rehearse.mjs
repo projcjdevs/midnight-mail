@@ -23,7 +23,7 @@ let owner = o.user; if (!owner) {
 }
 // Take down earlier practice mailboxes: files first, because deleting rows doesn't delete files.
 const old = ok(await db.from('mailboxes').select('id').eq('owner_id', owner).eq('is_test', true).like('slug', 'test-rehearsal-%'));
-for (const { id } of old) { const paths = ok(await db.from('media').select('path').eq('mailbox_id', id)).map((m) => m.path); if (paths.length) ok(await db.storage.from('letters').remove(paths)); ok(await db.from('mailboxes').delete().eq('id', id).eq('is_test', true)); }
+for (const { id } of old) { for (let i = 0; i < 9; i++) { const { data: c } = await db.rpc('my_capsule', { p_owner: owner, p_test: true }); if (!c?.capsule) break; ok(await db.rpc('drop_capsule', { p_owner: owner, p_capsule: c.capsule.id })); } /* its files become unsent ones, and go with the rest */ const paths = ok(await db.from('media').select('path').eq('mailbox_id', id)).map((m) => m.path); if (paths.length) ok(await db.storage.from('letters').remove(paths)); ok(await db.from('mailboxes').delete().eq('id', id).eq('is_test', true)); }
 if (o.clean) { console.log(old.length ? 'The practice mailbox is gone.' : 'There was no practice mailbox.'); process.exit(0); }
 
 const NAMES = ['your best friend', 'your SHS friend', 'Tito Boy', 'someone from work', 'Lola Nena', 'Jules', 'the group chat', 'Kuya Migs', 'your seatmate', 'Bea', 'everyone at Team Bluebird', 'Paolo', 'the one who still owes you lunch', 'Ate Rina', 'Sam', 'your favourite cousin'], WORDS = ['Thank you for answering at 2am, every single time.', 'You made this year lighter than it was.', 'I still laugh about the umbrella.\n\nLet’s not lose touch again.', 'Come home soon. Your room is still yours.', 'I’m proud of you for everything you didn’t post about.'];

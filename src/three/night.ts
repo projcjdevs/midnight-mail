@@ -9,7 +9,7 @@ import { Fireworks, SparkText } from './fireworks';
 import { CRATE, makeCrate, makeMailbox, makeParol, makeSky, BOX } from './world'; import { makePlace, type Spot } from './places'; import { makeExtra, type Thing } from './extras'; import { scrap } from './kit'; import type { Extra, Look, Place } from '../lib/mailbox';
 import { makeSheet, SHEET_H, SHEET_W, type Sheet } from './sheet';
 import { canvas, drawBack, drawFront } from '../lib/draw';
-import type { Letter, Shell } from '../lib/types'; import type { Bang, Stage, View } from '../lib/stage';
+import type { Letter, Shell } from '../lib/types'; import type { Bang, Stage, Vault, View } from '../lib/stage'; import type { Capsule } from './capsule';
 /** What this phone turned out to manage. Kept for the tab, so the next screen doesn't stutter while finding out again. */
 const FIT = 'midnight-mail-fit', fit = (): { dpr?: number; plain?: boolean } => { try { return JSON.parse(sessionStorage.getItem(FIT) ?? '{}'); } catch { return {}; } }, keepFit = (f: object) => { try { sessionStorage.setItem(FIT, JSON.stringify(f)); } catch { /* it will find out again */ } };
 /** Lets the page answer a tap before the next piece of work. */
@@ -49,7 +49,7 @@ export class Night implements Stage {
   }
   /** The same rooftop, on the next page: hang it there, clean up after the last one, and put this mailbox on it. */
   move(host: HTMLElement, o: { name: string; color: string; look: Look; letters: Letter[] }) {
-    const u = this.sparks.uniforms; this.ro.disconnect(); host.append(this.canvas); this.ro.observe(host); this.stop(); this.onFrame = undefined; gsap.killTweensOf([u.uMix, u.uAlpha, this.camera.position, this.look, this.box.door.rotation, this.box.flag.rotation, this.bundle.scale]); u.uAlpha.value = 0;
+    this.vault?.dispose(); this.vault = undefined; this.sky.u.uClear.value = this.place.clear; const u = this.sparks.uniforms; this.ro.disconnect(); host.append(this.canvas); this.ro.observe(host); this.stop(); this.onFrame = undefined; gsap.killTweensOf([u.uMix, u.uAlpha, this.camera.position, this.look, this.box.door.rotation, this.box.flag.rotation, this.bundle.scale]); u.uAlpha.value = 0;
     this.setName(o.name); this.setColor(o.color); this.setLook(o.look); this.untie(); this.setLetters(o.letters); this.beforeShow(); this.resize(); this.setActive(true);
   }
   private reduced: boolean; private ready = false; private gone = false;
@@ -175,9 +175,15 @@ export class Night implements Stage {
     this.fw.update(dt); this.sparks.uniforms.uTime.value = this.fw.time; this.sky.update(this.fw); const c = new THREE.Vector3(), dir = new THREE.Vector3(0, 0, 0); let sum = 0;
     for (const f of this.fw.flashes) { const k = this.fw.intensity(f); sum += k; c.x += f.color.r * k; c.y += f.color.g * k; c.z += f.color.b * k; dir.addScaledVector(f.pos, k); }
     this.place.flash?.(c); if (sum > 0.002) { this.burst.intensity = Math.min(sum, 2.2) * 2.3; this.burst.color.setRGB(c.x / sum, c.y / sum, c.z / sum); dir.divideScalar(sum); dir.z = Math.max(dir.z, -9); this.burst.position.copy(dir.normalize().multiplyScalar(14)).add(this.burst.target.position); if (this.burst.position.z < -9) this.burst.position.z = -9; } else this.burst.intensity = 0;
-    const t = this.fw.time; if (!this.reduced) { this.place.tick?.(t); for (const x of this.things.values()) x.tick?.(t); } this.parol.rotation.y = Math.sin(t * 0.7) * 0.35; this.parol.rotation.z = Math.sin(t * 0.9 + 1) * 0.035; this.camera.lookAt(this.look.x + Math.sin(t * 0.31) * 0.012, this.look.y + Math.sin(t * 0.43) * 0.01, this.look.z); this.sparks.points.lookAt(this.camera.position);
+    const t = this.fw.time; if (!this.reduced) { this.place.tick?.(t); for (const x of this.things.values()) x.tick?.(t); } this.parol.rotation.y = Math.sin(t * 0.7) * 0.35; this.parol.rotation.z = Math.sin(t * 0.9 + 1) * 0.035; this.vault?.tick(dt); this.shake *= Math.exp(-dt * 7.5); const j = this.shake < 0.0004 ? 0 : this.shake; this.camera.lookAt(this.look.x + Math.sin(t * 0.31) * 0.012 + Math.sin(t * 71) * j, this.look.y + Math.sin(t * 0.43) * 0.01 + Math.sin(t * 83 + 1) * j, this.look.z); this.sparks.points.lookAt(this.camera.position);
     // Shadows are a second and third drawing of everything. So the street lamp and the fireworks take turns, and a firework only casts one while you'd notice it.
     this.tock ^= 1; if (this.tock) this.street.shadow.needsUpdate = true; else if (sum > 0.04) this.burst.shadow.needsUpdate = true; this.composer.render(dt); if (this.old.length) this.old.splice(0).forEach(scrap); this.onFrame?.(this.canvas);
+  }
+  private vault?: Capsule; /** Something heavy just landed. */ private shake = 0;
+  async capsule(o: { ribbon: string; day: Date }): Promise<Vault | null> {
+    const { Capsule } = await import('./capsule'); await this.whenReady; if (this.gone) return null; this.vault?.dispose(); this.stop(); this.fw.clear(); this.ambient(0); this.setLetters([]); this.sky.u.uClear.value = 1; this.box.group.updateMatrixWorld(true);
+    const compile = async () => { this.renderer.setRenderTarget(this.composer.renderTarget1); const all = this.renderer.compileAsync(this.scene, this.camera); this.renderer.setRenderTarget(null); await Promise.race([all, new Promise((ok) => setTimeout(ok, 3000))]); };
+    const mine = (this.vault = new Capsule({ scene: this.scene, camera: this.camera, look: this.look, box: this.box, parol: this.parol, bulbs: this.bulbs, reduced: this.reduced, jolt: (k) => { this.shake = Math.max(this.shake, k); }, px: () => this.fw.uniforms.uPx.value as number, compile }, o)); await mine.ready(); return this.vault === mine && !this.gone ? mine : null;
   }
   get time() { return this.fw.time; } set onBang(f: Bang | undefined) { this.fw.onBang = f; }
   salute(ls: Letter[]) { ls.slice(0, 5).forEach((l, i) => this.fw.burst(this.skyPoint(i * 2 + 1, 9), l.shell, l.style.color, 3.3, i * 0.16)); }
@@ -196,5 +202,5 @@ export class Night implements Stage {
     }
     return out;
   }
-  dispose() { this.gone = true; this.active = false; cancelAnimationFrame(this.raf); this.stop(); gsap.killTweensOf([this.camera.position, this.look, this.under]); this.ro.disconnect(); this.scene.traverse((x) => { const m = x as THREE.Mesh; m.geometry?.dispose(); for (const t of [m.material ?? []].flat()) { for (const v of Object.values(t)) if (v instanceof THREE.Texture) v.dispose(); t.dispose(); } }); this.scene.environment?.dispose(); this.composer.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); /* phones allow only a few of these at once */ }
+  dispose() { this.vault?.dispose(); this.vault = undefined; this.gone = true; this.active = false; cancelAnimationFrame(this.raf); this.stop(); gsap.killTweensOf([this.camera.position, this.look, this.under]); this.ro.disconnect(); this.scene.traverse((x) => { const m = x as THREE.Mesh; m.geometry?.dispose(); for (const t of [m.material ?? []].flat()) { for (const v of Object.values(t)) if (v instanceof THREE.Texture) v.dispose(); t.dispose(); } }); this.scene.environment?.dispose(); this.composer.dispose(); this.renderer.dispose(); this.renderer.forceContextLoss(); /* phones allow only a few of these at once */ }
 }

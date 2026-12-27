@@ -16,6 +16,8 @@ export interface Letter {
   closing: string; style: EnvelopeStyle; shell: Shell; receivedAt: string; self?: boolean; sample?: boolean;
   /** The inside has arrived from the server. */ full?: boolean; /** …but one of its photos, or the voice note, didn't. */ missing?: boolean;
 }
+/** Who signed it. A letter to yourself from before midnight has its own words; a time capsule carries the month it was written. */
+export const signed = (l: Pick<Letter, 'from' | 'self'>) => (l.self && !l.from.startsWith('me, ') ? 'me, December 2026' : l.from);
 export const SHELLS: Shell[] = ['peony', 'chrysanthemum', 'willow', 'palm', 'ring', 'crackle'];
 export const HANDS: Record<Hand, { name: string; family: string; size: number }> = {
   kalam: { name: 'Neat', family: 'Kalam', size: 18 }, nanum: { name: 'Quick', family: '"Nanum Pen Script"', size: 25 }, aurore: { name: 'Cursive', family: '"La Belle Aurore"', size: 23 }, gaegu: { name: 'Round', family: 'Gaegu', size: 21 },

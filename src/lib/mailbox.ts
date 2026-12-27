@@ -11,6 +11,11 @@ const known = <T extends string>(of: readonly (readonly [T, string])[], v: unkno
 /** Only what we know how to draw: anything else falls back, so an odd value can't stop a page. */
 export const safeLook = (v: unknown): Look => { const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>, x = Array.isArray(o.extras) ? o.extras : []; return { place: known(PLACES, o.place) ?? 'roof', door: known(DOORS, o.door) ?? 'plain', extras: EXTRAS.map(([k]) => k).filter((k) => x.includes(k)).slice(0, EXTRAS_MAX) }; };
 export const NAME_MAX = 12, YEAR = 2027;
+/** The time capsule as its owner may see it before its day: that it's there, never what's in it. */
+export interface Capsule { id: string; sealedAt: string; opensAt: string; openedAt: string | null; ribbon: string }
+export const CAPSULE_MAX = 1500;
+/** A scroll with nothing on it yet: its words come from /api/letters/[id], on its day. */
+export const capsuleLetter = (c: Capsule, to: string): Letter => ({ ...sealed({ id: c.id, from: '', hand: 'kalam', ink: '#2438A6', style: safeStyle({ color: c.ribbon }), shell: 'peony', self: true }, to), receivedAt: c.sealedAt });
 export type ShowState = 'waiting' | 'playing' | 'seen';
 /** The outside of an envelope, as `owner_mailbox()` returns it. */
 export interface Cover { id: string; from: string; hand: Hand; ink: string; style: EnvelopeStyle; shell: Letter['shell']; self?: boolean; receivedAt: string; openedAt?: string | null }

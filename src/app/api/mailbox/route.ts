@@ -25,6 +25,7 @@ export const PATCH = route(async (r) => {
 /** Takes everything down: files first (deleting rows doesn't delete files), then the account, which removes the mailbox and every letter in it. */
 export const DELETE = route(async () => {
   const me = await owner(true); if (!me) return fail('signed_out', 401); const { data: boxes, error } = await db().from('mailboxes').update({ accepting: false }).eq('owner_id', me).select('id'); if (error) throw error; // no new letters while we clear up
+  for (const test of [false, true]) for (let i = 0; i < 9; i++) { const { data: c, error: e } = await db().rpc('my_capsule', { p_owner: me, p_test: test }); if (e) { if (e.code === 'PGRST202') break; throw e; } /* that one: no capsules in the database yet */ const cap = (c as { capsule: { id: string } | null }).capsule; if (!cap) break; const { error: x } = await db().rpc('drop_capsule', { p_owner: me, p_capsule: cap.id }); if (x) throw x; } // its files are then cleared up with the rest
   for (const { id } of boxes) for (;;) {
     const { data: files, error: e } = await db().from('media').select('id, path').eq('mailbox_id', id).eq('store', 'supabase').limit(100); if (e) throw e; if (!files.length) break;
     const gone = await db().storage.from('letters').remove(files.map((f) => f.path)); if (gone.error) throw gone.error;

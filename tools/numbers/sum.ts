@@ -15,7 +15,7 @@ export function sum(r: Raw) {
     now: r.now, since: r.since, visitsSince: r.visitsSince, pagesSince: r.pagesSince,
     visits: visits[0] + visits[1] + visits[2], landed: { home: visits[0], mailbox: visits[1], example: visits[2] },
     mailboxes: Math.max(of('mailbox'), r.mailboxes), stillUp: r.mailboxes, timezones: r.timezones,
-    letters: Math.max(of('letter'), r.letters), stillThere: r.letters, photo: of('photo'), voice: of('voice'), self: of('self'), opened: Math.max(of('opened'), r.opened),
+    letters: Math.max(of('letter'), r.letters), stillThere: r.letters, photo: of('photo'), voice: of('voice'), self: of('self'), capsules: of('capsule'), opened: Math.max(of('opened'), r.opened),
     pages: [1, 2, 3, 4].reduce((s, k) => s + k * of(`pages:${k}`), 0), scrapbooks: [1, 2, 3, 4].reduce((s, k) => s + of(`pages:${k}`), 0),
     kinds: rank(KINDS, (k) => c[`page:${k}`]),
     written: r.written, average: r.average ?? 0, most: r.most ?? 0, busiest: days[0] ? { day: days[0][0], n: days[0][1] } : null,

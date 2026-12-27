@@ -3,7 +3,7 @@
 begin;
 insert into auth.users (id) values ('00000000-0000-4000-8000-00000000000a'), ('00000000-0000-4000-8000-00000000000b');
 do $$
-declare a uuid := '00000000-0000-4000-8000-00000000000a'; b uuid := '00000000-0000-4000-8000-00000000000b'; k uuid := gen_random_uuid(); mb uuid; tb uuid; pic uuid; l1 uuid; l2 uuid; r jsonb; ok boolean; fb uuid; lf uuid; q text; det text; n bigint;
+declare a uuid := '00000000-0000-4000-8000-00000000000a'; b uuid := '00000000-0000-4000-8000-00000000000b'; k uuid := gen_random_uuid(); mb uuid; tb uuid; pic uuid; l1 uuid; l2 uuid; r jsonb; ok boolean; fb uuid; lf uuid; q text; det text; n bigint; size bigint; cap uuid; tc uuid; peek boolean;
   cover jsonb := '{"from":"your SHS friend","hand":"kalam","ink":"#2438A6","shell":"peony","style":{"color":"#2F9C8C","pattern":"banig","stamp":"2026","stampColor":"#C8321F"}}'; body jsonb := '{"message":"secret words","slides":[]}';
 begin
   insert into public.mailboxes (owner_id, slug, name, timezone, opens_at) values (a, 'test-lock-a', 'Ana', 'Asia/Manila', '2000-01-01') returning id into mb;
@@ -91,6 +91,40 @@ begin
     ok := false; begin execute q; exception when insufficient_privilege then ok := true; end; assert ok, 'allowed: ' || q;
   end loop;
   assert public.numbers()::text !~ 'secret|SHS|Ana|Bea|test-lock' and (public.numbers() -> 'counted' ->> 'letter')::bigint = n + 1, 'the summary is wrong, or says more than totals';
+  -- The time capsule: shut until December 31 of its year, for its owner too, and it never mixes with the letters.
+  insert into public.media (mailbox_id, kind, store, path, mime, bytes) select mb, 'photo', 'supabase', 'test/capsule.jpg', 'image/jpeg', 10; select x.id into pic from public.media x where x.path = 'test/capsule.jpg';
+  n := jsonb_array_length(public.owner_mailbox(a, mb) -> 'letters'); size := public.media_bytes();
+  assert public.my_capsule(a) -> 'capsule' = 'null', 'a capsule out of nowhere'; assert public.seal_capsule(b, mb, k, cover, body) ->> 'status' = 'missing', 'sealed in someone else’s mailbox';
+  assert public.seal_capsule(b, fb, k, cover, body, array[pic]) ->> 'status' = 'bad_media', 'a capsule took a photo from another mailbox';
+  r := public.seal_capsule(a, mb, k, cover, body, array[pic]); cap := (r ->> 'id')::uuid; assert r ->> 'status' = 'sealed' and (r ->> 'new')::boolean and r::text not like '%secret%', 'could not seal it, or it talks';
+  assert (select opens_at from public.capsules where id = cap) = '2027-12-30 16:00:00+00', 'it opens on the wrong day';
+  r := public.seal_capsule(a, mb, k, cover, body, array[pic]); assert (r ->> 'id')::uuid = cap and not (r ->> 'new')::boolean, 'a retry sealed twice'; assert public.seal_capsule(a, mb, gen_random_uuid(), cover, body) ->> 'status' = 'have_one', 'a second capsule in one mailbox';
+  if now() < '2027-12-30 16:00:00+00' then
+    foreach peek in array array[true, false] loop r := public.read_letter(a, cap, peek); assert r ->> 'status' = 'locked' and r::text not like '%secret%' and r::text not like '%capsule.jpg%', 'LEAK out of the capsule'; end loop;
+    assert (select opened_at is null from public.capsules where id = cap), 'a locked capsule counts as opened';
+  end if;
+  r := public.seal_capsule(b, fb, k, cover, body); assert public.read_letter(b, (r ->> 'id')::uuid) ->> 'status' = 'locked', 'LEAK out of a capsule for 2099'; assert public.read_letter(b, cap) ->> 'status' = 'missing', 'someone else can find the capsule';
+  r := public.my_capsule(a); assert (r -> 'capsule' ->> 'id')::uuid = cap and r -> 'capsule' ->> 'ribbon' = '#2F9C8C' and r::text not like '%secret%' and r::text not like '%SHS%', 'the capsule talks before its day';
+  assert jsonb_array_length(public.owner_mailbox(a, mb) -> 'letters') = n and public.owner_mailbox(a, mb)::text not like '%' || cap || '%' and public.public_mailbox('test-lock-a')::text not like '%' || cap || '%', 'the capsule is in the pile';
+  assert public.media_bytes() = size and not exists (select from public.media where id = pic), 'the daily job would throw its photo away, or it is not measured';
+  foreach q in array array['select body from public.capsules', 'select cover from public.capsules', 'select path from public.capsule_files', 'update public.capsules set opens_at = now()', 'update public.capsules set opened_at = now()', 'delete from public.capsules',
+    'insert into public.capsules (mailbox_id, client_key, cover, body, opens_at) values (gen_random_uuid(), gen_random_uuid(), ''{}'', ''{}'', now())', 'delete from public.capsule_files'] loop
+    ok := false; begin execute q; exception when insufficient_privilege then ok := true; end; assert ok, 'allowed: ' || q;
+  end loop;
+  det := 'secret'; begin perform public.seal_capsule(a, tb, k, cover, jsonb_build_object('message', 'secret' || repeat('x', 1501))); exception when check_violation then get stacked diagnostics det = pg_exception_detail; end; assert det not like '%secret%', 'a capsule too long got in, or the error quotes it';
+  ok := false; begin perform public.seal_capsule(a, tb, k, cover || '{"message":"x"}', body); exception when check_violation then ok := true; end; assert ok, 'words can ride on the outside of the capsule';
+  r := public.seal_capsule(a, tb, k, cover, body); assert not (r ->> 'new')::boolean and public.read_letter(a, (r ->> 'id')::uuid) ->> 'status' = 'locked', 'a practice capsule opens at once, or counts'; tc := (r ->> 'id')::uuid;
+  assert (public.my_capsule(a, true) -> 'capsule' ->> 'id')::uuid = tc and (public.my_capsule(a) -> 'capsule' ->> 'id')::uuid = cap, 'practice and real capsules mix';
+  reset role;
+  foreach q in array array['update public.capsules set opens_at = ''2000-01-01''', 'update public.capsules set body = ''{}''', 'update public.capsules set sealed_at = ''2000-01-01'''] loop
+    ok := false; begin execute q; exception when raise_exception then ok := true; end; assert ok, 'even the database may not: ' || q;
+  end loop;
+  alter table public.capsules disable trigger capsule_day; update public.capsules set opens_at = now() - interval '1 second' where id = cap; alter table public.capsules enable trigger capsule_day; -- a year goes by
+  set local role service_role;
+  assert public.read_letter(b, cap) ->> 'status' = 'missing', 'someone else can read the capsule'; r := public.read_letter(a, cap); assert r ->> 'status' = 'open' and r -> 'letter' ->> 'message' = 'secret words' and r -> 'media' -> pic::text ->> 'path' = 'test/capsule.jpg', 'its owner cannot read it on the day';
+  assert public.my_capsule(a) -> 'capsule' ->> 'openedAt' is not null, 'nobody remembers it was opened';
+  assert public.drop_capsule(b, cap) ->> 'status' = 'missing', 'someone else can throw it away'; r := public.drop_capsule(a, cap); assert r ->> 'status' = 'shredded' and r -> 'files' -> 0 ->> 'path' = 'test/capsule.jpg' and r::text not like '%secret%', 'throwing it away went wrong';
+  assert public.read_letter(a, cap) ->> 'status' = 'missing' and (select letter_id is null and created_at < now() - interval '4 hours' from public.media where id = pic), 'it is still there, or its photo would stay behind';
   reset role;
   assert not exists (select from unnest(array['anon', 'authenticated']) u, pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'm') and has_table_privilege(u, c.oid, 'select, insert, update, delete, truncate')), 'a browser role can touch a table';
   assert not exists (select from unnest(array['anon', 'authenticated']) u, pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'S' and has_sequence_privilege(u, c.oid, 'usage, select, update')), 'a browser role can touch a sequence';

@@ -1,7 +1,7 @@
 'use client';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { grainTile, loadFonts } from '../lib/draw'; import type { MakeBook, MakeEnvelope, Stage } from '../lib/stage'; import { useStore } from '../lib/store'; import { bang, pauseAll, setSound, sfx, unlock } from '../lib/sound'; import type { Letter } from '../lib/types'; import type { Look } from '../lib/mailbox';
-export type Route = 'home' | 'mailbox' | 'write' | 'peek' | 'to';
+export type Route = 'home' | 'mailbox' | 'write' | 'peek' | 'to' | 'capsule';
 export const Go = createContext<(r: Route) => void>(() => {}); export const useGo = () => useContext(Go);
 export const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Paper grain for CSS, sound from the first tap, silence when the tab is hidden. Used once, at the top. */

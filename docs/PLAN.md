@@ -22,6 +22,7 @@ Goal: strangers can put up a mailbox, share it, get letters, and open them at mi
 | Timezone | Taken from the owner's phone, shown when they make the mailbox, then locked. Refused if it reaches midnight over 2 hours before the place the connection comes from | Otherwise you could "move" to an earlier midnight. |
 | Link preview picture | One ready-made picture for every link; the title still says whose mailbox it is | Drawing one per link let anyone use up the free plan with made-up links |
 | Letters after midnight | Still accepted; they arrive openable, sealed, in the album | People will be late. |
+| Time capsule | Its own tables, one per mailbox. The database works out its day (December 31 of the mailbox's year, at its owner's midnight) and nobody can move it. We send no emails, so the page offers a reminder for their own calendar | It never touches the letters, the count or the midnight show |
 | One mailbox per person per year | Yes | It becomes a yearly thing. |
 
 ## Pages and links
@@ -29,6 +30,7 @@ Goal: strangers can put up a mailbox, share it, get letters, and open them at mi
 |---|---|---|
 | `/` | anyone | Welcome page: what this is, how it works, and one Google button. Signing in opens your mailbox, or lets you name and paint a new one |
 | `/mailbox` | owner | Countdown, show, bundle, album |
+| `/capsule` | owner | The time capsule: write a scroll to yourself, watch the mailbox swallow it, and open it on December 31, 2027 |
 | `/to/[slug]` | visitor | The mailbox and its pile, then "Write Bea a letter" |
 | `/to/[slug]/write` | writer | Five steps: name, envelope, letter, scrapbook (with the voice note and last line in it), send |
 | `/peek` | anyone | The example mailbox, clearly marked as made up, with "Skip to midnight". Letters written from here are practice and are never sent |
@@ -49,6 +51,7 @@ Slug: the name plus 5 random characters, like `bea-7k2fq`, with no look-alike le
 | `POST /api/letters/[id]` | `read_letter()`, then links for its photos and voice that die after 2 minutes. `{open:true}` marks it opened, `{words:false}` sends nothing back. Before midnight: 423 and the time left, nothing else. A POST, so no other site or link preview can open a letter |
 | `POST /api/letters/[id]/hide` | `set_hidden()`. `{ hidden }` puts a letter out of sight or back |
 | `DELETE /api/letters/[id]` | `shred_letter()`, then its files. Can't be undone, so the screen asks, wants the word typed, and has to be held |
+| `GET /api/capsule`, `POST`, `DELETE` | `my_capsule()`: that there is one and when it opens, never what's in it; `seal_capsule()`; `drop_capsule()`. Reading it on its day is `POST /api/letters/[id]`, like any letter, because `read_letter()` is the only way out. `?rehearsal` uses the practice mailbox, where it opens after 90 seconds |
 | `POST /api/hello` | a browser that was never here before says where it landed: the front page, a mailbox (never which one) or the example. 300 an hour per address |
 | `GET /api/cron/daily` | Once a day at 4 AM Manila, only with `CRON_SECRET`: delete uploads never sent and files whose mailbox is gone, clear old rate counts, note storage used. Also keeps the free database from being paused |
 

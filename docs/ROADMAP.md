@@ -73,6 +73,12 @@ Built on Dec 26. What's still open needs the real apps and the Supabase dashboar
 - [x] Turn on IP address forwarding in Supabase (see SETUP.md)
 - [x] **Frozen** on the night of Dec 26, earlier than planned: the owner shipped the final version. Only bug fixes from here
 
+## The time capsule (Dec 27, asked for by the owner after the freeze)
+- [x] Database, its lock and the lock test; writing, the animation, opening day, a reminder, throwing it away. Checked on the laptop at phone, small phone, sideways and desktop sizes and with reduced motion
+- [ ] Run `20261227090000_time_capsule.sql` on the real database, then the lock test, then publish
+- [ ] On real phones
+- [ ] **Renew midnightmail.online before December 26, 2027**, or capsules can only be opened at the vercel.app address
+
 ## 6. New Year's Eve (Thu 31)
 - [ ] No new features. Watch errors, storage and traffic
 - [ ] 11:30 PM: open your own mailbox and enjoy it

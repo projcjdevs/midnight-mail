@@ -14,7 +14,7 @@ export function Dress({ night, steps, at, onAt, end, busy, err, back, onBack, on
 export const SIDEWAYS = '(max-height:500px) and (min-width:560px)'; // the same words as in globals.css
 /** The notes leave a gap: the mailbox and the mail around it go in there. On a laptop the notes lie beside it, so it can come closer. */
 const BESIDE = '(min-width:900px) and (min-height:560px)'; // the same words as in globals.css
-export function useGap(night: Stage | null, page: React.RefObject<HTMLElement | null>, on: boolean) {
+export function useGap(night: Stage | null, page: React.RefObject<HTMLElement | null>, on: boolean | string) {
   useEffect(() => {
     const p = page.current; if (!night || !p || !on) return; const hero = p.querySelector('.hero'), at = hero ?? p, a = at.querySelector<HTMLElement>('.top'), b = at.querySelector<HTMLElement>('.foot'); if (!a || !b) return;
     const tell = () => { const h = innerHeight; if (matchMedia(BESIDE).matches) night.between(h * 0.12, h * 0.95, 1.5, hero ? 0 : a.offsetLeft + a.offsetWidth); else if (matchMedia(SIDEWAYS).matches) night.room(0, a.getBoundingClientRect().right); else night.between(a.offsetTop + a.offsetHeight + 8, b.offsetTop - 14); };

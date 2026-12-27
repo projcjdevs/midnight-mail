@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { db } from '@/lib/server/db'; import { body, fail, json, route } from '@/lib/server/api'; import { mayUpload, target } from '@/lib/server/letter';
+import { db } from '@/lib/server/db'; import { body, fail, json, route } from '@/lib/server/api'; import { mayUpload, target } from '@/lib/server/letter'; import { owner } from '@/lib/server/session';
 type P = { params: Promise<{ slug: string }> };
 const KINDS: Record<string, Record<string, string>> = { photo: { 'image/webp': 'webp', 'image/jpeg': 'jpg' }, voice: { 'audio/mp4': 'm4a', 'audio/webm': 'webm' } };
 /** One upload link works for two hours, so anything unsent after three is rubbish. */
 const STALE = 3 * 3600e3, WAITING = 300, ROOM = 900e6, SHARE = 150e6;
 /** Hands out one-time upload links, straight to private storage. A file belongs to nobody until its letter is sent. */
 export const POST = route(async (r, { params }: P) => {
-  const box = await target((await params).slug); if (!box) return fail('missing', 404); if (!box.accepting) return fail('closed', 409);
+  const box = await target((await params).slug); if (!box) return fail('missing', 404); if (!box.accepting && (await owner()) !== box.owner_id) return fail('closed', 409); // its owner may still fill a time capsule
   const list = (await body(r))?.files; if (!Array.isArray(list) || !list.length || list.length > 6) return fail('bad_request', 400);
   const files = list.map((f: { kind?: unknown; mime?: unknown; bytes?: unknown } | null) => { const kind = String(f?.kind), mime = String(f?.mime), ext = Object.hasOwn(KINDS, kind) && Object.hasOwn(KINDS[kind], mime) ? KINDS[kind][mime] : '', bytes = f?.bytes, id = randomUUID(); return ext && Number.isInteger(bytes) && (bytes as number) > 0 && (bytes as number) <= 1000000 ? { id, mailbox_id: box.id, kind, store: 'supabase', path: `${box.id}/${id}.${ext}`, mime, bytes: bytes as number } : null; });
   if (files.includes(null)) return fail('bad_request', 400); if (!(await mayUpload(box.id))) return fail('slow_down', 429);
