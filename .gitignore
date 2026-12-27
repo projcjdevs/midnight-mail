@@ -11,3 +11,4 @@ supabase/.temp
 .vercel
 AGENTS.md
 ad/
+backups/
