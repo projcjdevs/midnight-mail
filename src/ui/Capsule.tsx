@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react'; import { useStore } from '../lib/store'; import { capsuleLetter, YEAR, type Capsule as Sealed } from '../lib/mailbox'; import type { Vault } from '../lib/stage'; import type { Letter } from '../lib/types'; import { ready, setScene, sfx } from '../lib/sound'; import { call, sorry } from './api'; import { useGap } from './Dress'; import { escape, plural, useBack, useGo, useNight, useNow, useOver } from './hooks'; import { Lights } from './Lights'; import { opened, unsealInto } from './letters'; import { SoundButton } from './Mailbox'; import { penStyle, Scrap } from './Paper'; import { LetterPaper } from './Reader'; import { useEscape } from './Shred'; import { Story } from './Story'; import { Write } from './Write';
 type At = 'loading' | 'error' | 'empty' | 'write' | 'seal' | 'sealed' | 'open' | 'read' | 'story';
-export const CAPSULE_DAY = `December\u00a031,\u00a0${YEAR}`, CLOSES = '9\u00a0PM on December\u00a031'; const DAY = new Date(YEAR, 11, 31), SOUNDS = ['chain', 'lock', 'slam', 'suck'] as const;
+export const CAPSULE_DAY = `December\u00a031,\u00a0${YEAR}`, CLOSES = '11\u00a0PM on December\u00a031'; const DAY = new Date(YEAR, 11, 31), SOUNDS = ['chain', 'lock', 'slam', 'suck'] as const;
 /** We send no emails, so the reminder goes in their own calendar. Nothing in it says who they are. */
 const remind = () => `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: 'Open my time capsule', dates: `${YEAR}1231/${YEAR + 1}0101`, details: `It’s in your mailbox: ${location.origin}/capsule` })}`;
 /** The time capsule: a scroll to yourself, chained up in your own mailbox until December 31 of next year. */

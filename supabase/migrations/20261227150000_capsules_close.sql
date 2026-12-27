@@ -1,6 +1,6 @@
--- Time capsules are written this year, for next year: writing closes at 9 PM on December 31, before the mailbox opens at midnight.
+-- Time capsules are written this year, for next year: writing closes at 11 PM on December 31, before the mailbox opens at midnight.
 -- It goes by the clock of the mailbox, like midnight does. Sealed ones, and the day they open, stay exactly as they were. Changes no rows.
-create function public.capsules_close(p_year integer, p_timezone text) returns timestamptz language sql stable set search_path = '' as $$ select pg_catalog.make_timestamptz(p_year - 1, 12, 31, 21, 0, 0, p_timezone) $$;
+create function public.capsules_close(p_year integer, p_timezone text) returns timestamptz language sql stable set search_path = '' as $$ select pg_catalog.make_timestamptz(p_year - 1, 12, 31, 23, 0, 0, p_timezone) $$;
 revoke execute on function public.capsules_close from public, anon, authenticated;
 
 -- The same as before, except for when it's too late. A practice mailbox is never too late.

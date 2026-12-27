@@ -22,7 +22,7 @@ Goal: strangers can put up a mailbox, share it, get letters, and open them at mi
 | Timezone | Taken from the owner's phone, shown when they make the mailbox, then locked. Refused if it reaches midnight over 2 hours before the place the connection comes from | Otherwise you could "move" to an earlier midnight. |
 | Link preview picture | One ready-made picture for every link; the title still says whose mailbox it is | Drawing one per link let anyone use up the free plan with made-up links |
 | Letters after midnight | Still accepted; they arrive openable, sealed, in the album | People will be late. |
-| Time capsule | Its own tables, one per mailbox. Writing closes at 9 PM on December 31, three hours before the letters open (`capsules_close()`, by the mailbox's own clock). The database works out its day (December 31 of the mailbox's year, at its owner's midnight) and nobody can move it. We send no emails, so the page offers a reminder for their own calendar | It never touches the letters, the count or the midnight show |
+| Time capsule | Its own tables, one per mailbox. Writing closes at 11 PM on December 31, one hour before the letters open (`capsules_close()`, by the mailbox's own clock). The database works out its day (December 31 of the mailbox's year, at its owner's midnight) and nobody can move it. We send no emails, so the page offers a reminder for their own calendar | It never touches the letters, the count or the midnight show |
 | One mailbox per person per year | Yes | It becomes a yearly thing. |
 
 ## Pages and links
