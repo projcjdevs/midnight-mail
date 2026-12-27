@@ -77,7 +77,7 @@ Built on Dec 26. What's still open needs the real apps and the Supabase dashboar
 - [x] Database, its lock and the lock test; writing, the animation, opening day, a reminder, throwing it away. Checked on the laptop at phone, small phone, sideways and desktop sizes and with reduced motion
 - [x] `20261227090000_time_capsule.sql` runs on the real database since Dec 27, after a backup (`backups/`, encrypted for this Windows account, not in git). No record changed, lock test passed there
 - [x] `20261227150000_capsules_close.sql` (writing closes at 11 PM on December 31, 2026) runs on the real database, lock test passed there, and the site is published (Dec 27, afternoon)
-- [ ] On real phones
+- [x] On a real phone: the owner tried a practice capsule on Dec 27 and it works
 - [ ] **Renew midnightmail.online before December 26, 2027**, or capsules can only be opened at the vercel.app address
 
 ## 6. New Year's Eve (Thu 31)
