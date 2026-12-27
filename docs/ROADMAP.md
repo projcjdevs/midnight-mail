@@ -76,7 +76,7 @@ Built on Dec 26. What's still open needs the real apps and the Supabase dashboar
 ## The time capsule (Dec 27, asked for by the owner after the freeze)
 - [x] Database, its lock and the lock test; writing, the animation, opening day, a reminder, throwing it away. Checked on the laptop at phone, small phone, sideways and desktop sizes and with reduced motion
 - [x] `20261227090000_time_capsule.sql` runs on the real database since Dec 27, after a backup (`backups/`, encrypted for this Windows account, not in git). No record changed, lock test passed there
-- [ ] Run `20261227150000_capsules_close.sql` (writing closes at 11 PM on December 31, 2026) on the real database, then the lock test, then publish
+- [x] Run `20261227150000_capsules_close.sql` (writing closes at 11 PM on December 31, 2026) on the real database, then the lock test, then publish
 - [ ] On real phones
 - [ ] **Renew midnightmail.online before December 26, 2027**, or capsules can only be opened at the vercel.app address
 
