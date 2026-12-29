@@ -77,7 +77,7 @@ Google blocks its sign-in inside in-app browsers, and that's exactly where our l
 
 ## The numbers
 For a wrap-up post after New Year. `public.tallies` holds a day in Manila, a plain word and a number, and nothing that points to a person, a mailbox or a letter.
-- **Counted as it happens:** mailbox made; letter sent, with its pattern, stamp, firework and handwriting, whether it has a photo (anywhere in it) or a voice note, how many scrapbook pages, and whether it's to yourself; a letter opened for the first time; a browser's first visit. Practice mailboxes never count.
+- **Counted as it happens:** mailbox made; letter sent, with its pattern, stamp, firework and handwriting, whether it has a photo (anywhere in it) or a voice note, how many scrapbook pages, and whether it's to yourself; a letter opened for the first time; a browser's first visit; a browser's first finished QR page. Practice mailboxes never count.
 - **Once each.** `tally_letter()` leaves a mark in `rate_hits`, so a letter sent twice on bad signal counts once. The daily job clears the marks.
 - **Never in the way.** Counting starts after the answer is sent (`after()`), a failure is only logged by name, and without the migration nothing changes.
 - **"People reached" means browsers.** Each remembers in its own storage that it was counted. Someone with a phone and a laptop is two; someone who blocks storage is none.

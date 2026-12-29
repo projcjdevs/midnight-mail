@@ -11,8 +11,13 @@ export function GoogleButton() {
 }
 /** /mailbox when nobody is signed in, or when it couldn't be reached. */
 export function Door({ error, onRetry }: { error: string; onRetry: () => void }) {
-  const go = useGo(), page = useRef<HTMLElement>(null), [ref, night, lit] = useNight(), n = night === 'flat' ? null : night, name = useStore((s) => s.draft.name), out = error === 'signed_out'; useGap(n, page, true); useEffect(() => setScene('roof'), []);
+  const go = useGo(), page = useRef<HTMLElement>(null), [ref, night, lit] = useNight(), n = night === 'flat' ? null : night, name = useStore((s) => s.draft.name), out = error === 'signed_out', [inside, setInside] = useState(false); useEffect(() => setInside(!!insideApp(navigator.userAgent)), []); useGap(n, page, true); useEffect(() => setScene('roof'), []);
   useEffect(() => { if (!n) return; n.setLetters([]); n.setName(name); n.ambient(0.28); }, [n, name]);
-  return <main className="night aside" ref={page}><div ref={ref} className={`scene ${lit ? 'lit' : ''}`} aria-hidden />{!lit && <Lights stage={2} />}<Scrap className="top" seed={16} rot={-1.2} tape="#E3A92B">{out ? <><h1>Your mailbox</h1><p>Sign in with the Google account you put it up with.</p><GoogleButton /></> : <><h1>We couldn’t get to your mailbox</h1><p>{sorry(error)} Your letters are safe.</p></>}</Scrap><SoundButton />
+  return <main className="night aside" ref={page}><div ref={ref} className={`scene ${lit ? 'lit' : ''}`} aria-hidden />{!lit && <Lights stage={2} />}<Scrap className="top" seed={16} rot={-1.2} tape="#E3A92B">{out ? <><h1>Your mailbox</h1><p className={inside ? 'safe' : undefined}>{inside ? 'It’s safe, just not open in here. In the browser you made it in, it opens right away.' : 'Sign in with the Google account you put it up with, and it opens right here.'}</p><GoogleButton /></> : <><h1>We couldn’t get to your mailbox</h1><p>{sorry(error)} Your letters are safe.</p></>}</Scrap><SoundButton />
     <footer className="foot">{!out && <button className="btn" onClick={onRetry}>Try again</button>}<button className="strip" onClick={() => go('home')}>{out ? 'I don’t have one yet' : 'go to the front page'}</button></footer></main>;
+}
+/** Under someone else's mailbox. Many visitors have one of their own: this takes them back to it, instead of asking them to make another. */
+export function WayBack() {
+  const go = useGo(), mine = useStore((s) => s.mine);
+  return mine ? <button className="strip" onClick={() => go('mailbox')}>back to my mailbox</button> : <div className="pair"><button className="strip" onClick={() => go('mailbox')}>I have a mailbox</button><button className="strip" onClick={() => go('home')}>put up my own</button></div>;
 }

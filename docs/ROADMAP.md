@@ -80,6 +80,14 @@ Built on Dec 26. What's still open needs the real apps and the Supabase dashboar
 - [x] On a real phone: the owner tried a practice capsule on Dec 27 and it works
 - [ ] **Renew midnightmail.online before December 26, 2027**, or capsules can only be opened at the vercel.app address
 
+## Sharing and the scrapbook (Dec 29, asked for by the owner after the freeze)
+- [x] A QR page the owner decorates like a scrapbook: four half-made layouts, photos as a print, torn or cut out, notes, tape, stickers, doodles, and the look of the code. It stays on the phone, and the finished picture is scanned before it is shared
+- [x] The scrapbook step in a letter asks for one page and shows three easy ones first. It can still be skipped
+- [x] A way back: someone with a mailbox who writes to a friend gets "back to my mailbox", and anyone else can sign in from there
+- [x] Checked on the laptop at phone, small phone, sideways and desktop sizes, in Chrome and in Safari's engine
+- [ ] The owner has seen it and it is published
+- [ ] On real phones: pinching, picking a photo on an iPhone, sharing to Instagram and Messenger, scanning the page with a phone's camera
+
 ## 6. New Year's Eve (Thu 31)
 - [ ] No new features. Watch errors, storage and traffic
 - [ ] 11:30 PM: open your own mailbox and enjoy it

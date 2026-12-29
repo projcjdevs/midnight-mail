@@ -13,7 +13,7 @@ export function sum(r: Raw) {
   const c = r.counted, of = (k: string) => c[k] ?? 0, visits = ['home', 'mailbox', 'example'].map((k) => of(`hello:${k}`)), days = Object.entries(r.days).sort((a, b) => b[1] - a[1]);
   return {
     now: r.now, since: r.since, visitsSince: r.visitsSince, pagesSince: r.pagesSince,
-    visits: visits[0] + visits[1] + visits[2], landed: { home: visits[0], mailbox: visits[1], example: visits[2] },
+    visits: visits[0] + visits[1] + visits[2], qrPages: of('qrpage'), landed: { home: visits[0], mailbox: visits[1], example: visits[2] },
     mailboxes: Math.max(of('mailbox'), r.mailboxes), stillUp: r.mailboxes, timezones: r.timezones,
     letters: Math.max(of('letter'), r.letters), stillThere: r.letters, photo: of('photo'), voice: of('voice'), self: of('self'), capsules: of('capsule'), opened: Math.max(of('opened'), r.opened),
     pages: [1, 2, 3, 4].reduce((s, k) => s + k * of(`pages:${k}`), 0), scrapbooks: [1, 2, 3, 4].reduce((s, k) => s + of(`pages:${k}`), 0),

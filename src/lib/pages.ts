@@ -18,8 +18,8 @@ const on = (c: string) => (luminance(c) > 0.238 ? INK : PAPER);
 /** Writing straight on brown paper: the sender's ink, deepened, because cream on brown can't be read by lamplight. */
 const onKraft = (l: Letter) => mix(l.ink, '#140A06', 0.5);
 /* ---------- grounds ---------- */
-type Ground = 'kraft' | 'graph' | 'plain' | 'black' | 'tint';
-function ground(kind: Ground, tint: string, seed: number, extra?: (g: G) => void) {
+export type Ground = 'kraft' | 'graph' | 'plain' | 'black' | 'tint';
+export function ground(kind: Ground, tint: string, seed: number, extra?: (g: G) => void) {
   const [c, g] = canvas(W, H), r = rng(seed), color = { kraft: '#C29C70', graph: '#F7F3E6', plain: '#F3EADA', black: '#2B2530', tint: mix(tint, '#FFF7E8', 0.62) }[kind]; sheet(g, W, H, color, seed, 0.75);
   if (kind === 'graph') { g.strokeStyle = 'rgba(64,110,160,.2)'; g.lineWidth = 1.4; for (let x = 24; x < W; x += 29) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } for (let y = 20; y < H; y += 29) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } }
   if (kind === 'kraft') for (let i = 0; i < 700; i++) { g.fillStyle = r() > 0.5 ? 'rgba(255,240,210,.26)' : 'rgba(70,38,14,.2)'; g.fillRect(r() * W, r() * H, 1 + r() * 4, 1 + r() * 1.3); }

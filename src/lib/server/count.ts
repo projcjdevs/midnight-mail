@@ -21,3 +21,4 @@ export const sealedCapsule = (l: Checked) => later(() => count('tally', { p_what
 export const openedLetter = (id: string) => later(() => count('tally_letter', { p_letter: id, p_event: 'opened', p_what: ['opened'] }));
 export const LANDINGS = ['home', 'mailbox', 'example'] as const;
 export const saidHello = (at: (typeof LANDINGS)[number]) => count('tally', { p_what: [`hello:${at}`] });
+export const madePage = () => count('tally', { p_what: ['qrpage'] });

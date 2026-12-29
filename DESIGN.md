@@ -20,7 +20,9 @@
 
 **Loading.** Never a black screen. Outside starts as a still picture of the empty rooftop (`public/roof.webp`, `roof-wide.webp`, made from the real scene) with bulbs that come on as the page really gets ready; the live rooftop fades in over it. Every place has its own pair (`street`, `farm`, `beach`). If a place, its camera or its lights change, make its pictures again.
 
-**Writing.** Each step has a title, one sentence saying what the reader will see, one main thing to do, and a bar at the bottom with back and one red button. Only one red button per screen, everywhere. The scrapbook is made by looking at it: small pictures of its real pages in order, tap one to change it below.
+**Writing.** Each step has a title, one sentence saying what the reader will see, one main thing to do, and a bar at the bottom with back and one red button. Only one red button per screen, everywhere. The scrapbook is made by looking at it: small pictures of its real pages in order, tap one to change it below. An empty scrapbook step shows three easy pages first and asks for one; skipping stays possible.
+
+**The QR page.** The owner's own scrapbook page to share: a tall picture that starts half made from one of four layouts, never blank. Everything on it is a paper piece you can drag, pinch, turn and take off. New pieces land on the emptiest spot, never on the code. The code is one of the pieces, and the finished picture is scanned before it is shared: if it can't be read, the page says why and offers to fix it.
 
 **Making a mailbox** happens on the mailbox itself. The panel stays low, one small step per tab, and the camera moves the mailbox into the space above it (`Dress.tsx`, `Night.room()`). On a phone held sideways the panel stands beside it. Nothing you're choosing may be hidden by the thing you choose it with.
 

@@ -11,3 +11,5 @@ export function sayHello(at: 'home' | 'mailbox' | 'example' | null) {
   // Browsers sometimes load a page before anyone asks for it. That isn't a visit until it's on the screen.
   if ((document as { prerendering?: boolean }).prerendering) document.addEventListener('prerenderingchange', soon, { once: true }); else soon();
 }
+/** Someone finished a page round their QR code: counted once per browser, as a total. Nothing on the page is sent. */
+export function madePage() { try { const k = 'midnight-mail-page'; if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch { return; } void fetch('/api/hello', { method: 'POST', cache: 'no-store', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ at: 'page' }) }).catch(() => {}); }
