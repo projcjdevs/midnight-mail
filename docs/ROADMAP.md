@@ -85,7 +85,7 @@ Built on Dec 26. What's still open needs the real apps and the Supabase dashboar
 - [x] The scrapbook step in a letter asks for one page and shows three easy ones first. It can still be skipped
 - [x] A way back: someone with a mailbox who writes to a friend gets "back to my mailbox", and anyone else can sign in from there
 - [x] Checked on the laptop at phone, small phone, sideways and desktop sizes, in Chrome and in Safari's engine
-- [ ] The owner has seen it and it is published
+- [x] The owner has seen it and it is published (Dec 29)
 - [ ] On real phones: pinching, picking a photo on an iPhone, sharing to Instagram and Messenger, scanning the page with a phone's camera
 
 ## 6. New Year's Eve (Thu 31)
