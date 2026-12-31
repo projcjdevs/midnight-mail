@@ -1,6 +1,6 @@
 'use client';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { grainTile, loadFonts } from '../lib/draw'; import type { MakeBook, MakeEnvelope, Stage } from '../lib/stage'; import { useStore } from '../lib/store'; import { bang, pauseAll, setSound, sfx, unlock } from '../lib/sound'; import type { Letter } from '../lib/types'; import type { Look } from '../lib/mailbox';
+import { grainTile, loadFonts } from '../lib/draw'; import type { MakeBook, MakeEnvelope, MakeSurprise, Stage } from '../lib/stage'; import { useStore } from '../lib/store'; import { bang, pauseAll, setSound, sfx, unlock } from '../lib/sound'; import type { Letter } from '../lib/types'; import type { Look } from '../lib/mailbox';
 export type Route = 'home' | 'mailbox' | 'write' | 'peek' | 'to' | 'capsule';
 export const Go = createContext<(r: Route) => void>(() => {}); export const useGo = () => useContext(Go);
 export const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -16,6 +16,7 @@ type MakeStage = (c: HTMLCanvasElement, o: { name: string; color: string; look: 
 /** Fetched as soon as the page's own code runs, not after it has drawn. */
 const code = (): Promise<MakeStage> => import('../three/night').then((m) => m.Night.make);
 export const envelopeCode = (): Promise<MakeEnvelope> => import('../three/stationery').then((m) => (...a) => new m.Stationery(...a));
+export const surpriseCode = (): Promise<MakeSurprise> => import('../three/surprise').then((m) => (...a) => new m.SurpriseMail(...a));
 export const bookCode = (): Promise<MakeBook> => import('../three/scrapbook').then((m) => (...a) => new m.Scrapbook(...a));
 if (typeof window !== 'undefined' && !/write|privacy/.test(location.pathname)) void code().catch(() => {});
 /** Mounts the rooftop in a box. Gives null until it exists, or 'flat' when this device has no WebGL; then whether it can be seen yet. `first` replaces the store's name and letters. */

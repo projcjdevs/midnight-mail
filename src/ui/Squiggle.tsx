@@ -1,0 +1,7 @@
+import { QUESTION, rng } from '../lib/draw';
+/** Drawn three times by an unsteady hand and shown in turn, so the line never sits still. */
+const shaky = (seed: number) => { const r = rng(seed * 911 + 3), p: string[] = [], side = (x0: number, y0: number, x1: number, y1: number, n: number) => { for (let i = 0; i < n; i++) { const t = i / n; p.push(`${(x0 + (x1 - x0) * t + (r() - 0.5) * 5).toFixed(1)} ${(y0 + (y1 - y0) * t + (r() - 0.5) * 5).toFixed(1)}`); } }; side(4, 4, 296, 4, 11); side(296, 4, 296, 200, 7); side(296, 200, 4, 200, 11); side(4, 200, 4, 4, 7); const q = p.map((a, i) => { const b = p[(i + 1) % p.length], [x, y] = a.split(' ').map(Number), [X, Y] = b.split(' ').map(Number); return `${i ? 'Q' + a : 'M' + a + 'Q' + a} ${((x + X) / 2).toFixed(1)} ${((y + Y) / 2).toFixed(1)}`; }); return q.join('') + 'Z'; };
+const EDGES = [1, 2, 3].map(shaky), TURNS = [[0, 1, 1], [-3.5, 1.05, 0.97], [3, 0.97, 1.05]];
+export const Question = () => <span className="who" aria-hidden><svg viewBox="-60 -80 120 150">{TURNS.map(([a, x, y], i) => <g key={i} transform={`rotate(${a}) scale(${x} ${y})`}><path className="under" d={QUESTION} /><path d={QUESTION} /></g>)}</svg></span>;
+/** The line round an envelope that's still locked, and the question on top of it. */
+export const Squiggle = () => <><svg className="edge" viewBox="0 0 300 204" preserveAspectRatio="none" aria-hidden>{EDGES.map((d, i) => <g key={i}><path d={d} /></g>)}</svg><Question /></>;

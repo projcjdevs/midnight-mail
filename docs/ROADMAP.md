@@ -88,8 +88,15 @@ Built on Dec 26. What's still open needs the real apps and the Supabase dashboar
 - [x] The owner has seen it and it is published (Dec 29)
 - [ ] On real phones: pinching, picking a photo on an iPhone, sharing to Instagram and Messenger, scanning the page with a phone's camera
 
+## Our thank-you letter (Dec 31, asked for by the owner)
+The last letter in every mailbox put up by New Year's Day, from @projcjdevs. It is the same for everyone, so it is part of the site (`src/ui/Ours.tsx`), not of the database, and it needs no signal at midnight. Whether it was opened is kept in the browser.
+- [x] Locked and restless in the gallery, last in the pile and in the show, goes off when pressed, then says who sent it. Mailboxes nobody wrote to get it as their one letter
+- [x] Checked on the laptop: phone, small phone, sideways and desktop sizes, Safari's engine, reduced motion, no 3D, no signal at midnight, 40 letters
+- [ ] The owner has seen it and it is published. Set `PEOPLE` in `Ours.tsx` to the right number first
+- [ ] On a real phone, with `npm run rehearse`
+
 ## 6. New Year's Eve (Thu 31)
-- [ ] No new features. Watch errors, storage and traffic
+- [ ] No other new features. Watch errors, storage and traffic
 - [ ] 11:30 PM: open your own mailbox and enjoy it
 
 ## January

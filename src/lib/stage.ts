@@ -19,6 +19,9 @@ export interface Stage {
 }
 export interface Who { to: string; from: string; hand: Hand; ink: string }
 export interface EnvelopeShow { onSound?: (s: 'paper' | 'wax' | 'page') => void; open(l: Letter, rect: { x: number; y: number; w: number; h: number }, done: () => void): void; hurry(): void; restyle(s: EnvelopeStyle, w: Who): void; nudge(): void; flip(back: boolean): void; send(done: () => void): void; dispose(): void }
+/** Our own letter: a dark, restless envelope that goes off, then hangs in the air until it's asked who sent it. */
+export interface Surprise extends Pick<EnvelopeShow, 'open' | 'hurry' | 'dispose' | 'onSound'> { onBang?: Bang; onPop?: () => void; /** Goes off. */ burst(done: () => void): void; /** Turns round once, and now says who it's from. */ name(front: HTMLCanvasElement, done: () => void): void }
 export interface Book { playing: boolean; onTurn?: () => void; onPiece?: () => void; onReady?: (i: number, page: Page) => void; go(i: number): Promise<void>; dispose(): void }
 export type MakeEnvelope = (c: HTMLCanvasElement, s: EnvelopeStyle, w: Who, o?: { cancelled?: boolean; reduced?: boolean }) => EnvelopeShow;
+export type MakeSurprise = (c: HTMLCanvasElement, s: EnvelopeStyle, w: Who, o?: { reduced?: boolean }) => Surprise;
 export type MakeBook = (c: HTMLCanvasElement, l: Letter, o?: { reduced?: boolean }) => Book;

@@ -102,6 +102,13 @@ export function drawFront(s: EnvelopeStyle, to: string, from: string, cancelled:
   if (cancelled) { g.save(); g.globalAlpha = 0.8; const dark = luminance(body) < 0.12; g.globalCompositeOperation = dark ? 'source-over' : 'multiply'; g.translate(W - 500, 62); g.rotate(-0.13); g.drawImage(postmark(dark ? '#D9D3E6' : undefined), 0, 0); g.restore(); }
   return c;
 }
+/** An envelope nobody may see yet: only its shape, the way a game shows a character you haven't unlocked. `mark` paints the question mark on it, for where nothing else can lie on top. */
+export function drawLocked(s: EnvelopeStyle, to: string, mark = false) {
+  const c = drawFront(s, to, '???', true), g = c.getContext('2d')!; g.save(); g.fillStyle = 'rgba(9,7,14,.86)'; g.fillRect(0, 0, ENV_W, ENV_H); g.strokeStyle = 'rgba(255,240,205,.5)'; g.lineWidth = 7; g.strokeRect(4, 4, ENV_W - 8, ENV_H - 8);
+  if (mark) { g.translate(ENV_W / 2, ENV_H / 2); g.scale(4.6, 4.6); g.lineCap = g.lineJoin = 'round'; for (const [col, w] of [['#0B0910', 26], ['#FFD35C', 15]] as const) { g.strokeStyle = col; g.lineWidth = w; g.stroke(new Path2D(QUESTION)); } } g.restore(); return c;
+}
+/** A question mark in one stroke and a dot, about 100 high, with its middle at 0,0. */
+export const QUESTION = 'M-26 -26C-26 -60 28 -62 28 -28C28 -4 0 -6 0 20M0 46L0 47';
 /** The pocket side as one flat picture; the 3D envelope cuts its panels out of this. */
 export function drawBack(s: EnvelopeStyle) { const [c, g] = canvas(ENV_W, ENV_H); g.fillStyle = bodyColor(s); g.fillRect(0, 0, ENV_W, ENV_H); pattern(g, s, ENV_W, ENV_H, 'back'); grain(g, 0, 0, ENV_W, ENV_H, 0.7, 5); handled(g, ENV_W, ENV_H, 8); return c; }
 export function drawLiner(s: EnvelopeStyle, w = 768, h = 522) { const [c, g] = canvas(w, h), base = s.stampColor, L = mix(base, '#FFF6E2', 0.5); g.fillStyle = base; g.fillRect(0, 0, w, h); for (let j = 0, y = 12; y < h + 60; y += 62, j++) for (let x = (j % 2) * 45; x < w + 60; x += 90) (j + Math.round(x / 90)) % 2 ? sparkBurst(g, x, y, 25, L, 12, x + 1) : (g.save(), (g.globalAlpha = 0.9), blossom(g, x, y, 15, x, L), g.restore()); grain(g, 0, 0, w, h, 0.6, 3); return c; }

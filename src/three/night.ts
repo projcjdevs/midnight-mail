@@ -8,7 +8,7 @@ import gsap from 'gsap';
 import { Fireworks, SparkText } from './fireworks';
 import { CRATE, makeCrate, makeMailbox, makeParol, makeSky, BOX } from './world'; import { makePlace, type Spot } from './places'; import { makeExtra, type Thing } from './extras'; import { scrap } from './kit'; import type { Extra, Look, Place } from '../lib/mailbox';
 import { makeSheet, SHEET_H, SHEET_W, type Sheet } from './sheet';
-import { canvas, drawBack, drawFront } from '../lib/draw';
+import { canvas, drawBack, drawFront, drawLocked } from '../lib/draw'; import { OURS } from '../lib/ours';
 import type { Letter, Shell } from '../lib/types'; import type { Bang, Stage, Vault, View } from '../lib/stage'; import type { Capsule } from './capsule';
 /** What this phone turned out to manage. Kept for the tab, so the next screen doesn't stutter while finding out again. */
 const FIT = 'midnight-mail-fit', fit = (): { dpr?: number; plain?: boolean } => { try { return JSON.parse(sessionStorage.getItem(FIT) ?? '{}'); } catch { return {}; } }, keepFit = (f: object) => { try { sessionStorage.setItem(FIT, JSON.stringify(f)); } catch { /* it will find out again */ } };
@@ -68,11 +68,14 @@ export class Night implements Stage {
   }
   /** Each place has its own sky and its own lamp. */
   private settleIn() { const { p, color, power, far } = this.place.lamp; this.rim.position.set(...p); this.rim.color.set(color); this.rim.intensity = power; this.rim.distance = far; this.rim.decay = 1.8; this.sky.u.uClear.value = this.place.clear; }
-  setLetters(ls: Letter[]) {
+  setLetters(all: Letter[]) {
+    const own = all.length > FLY && all.at(-1)!.id === OURS, ls = own ? [...all.slice(0, FLY - 1), all.at(-1)!, ...all.slice(FLY - 1, -1)] : all; // ours always flies as an envelope, and always lies at the bottom of the pile
     // The same post as before (only read since): put it back where it lay instead of painting it all again.
     const same = ls.length === this.items.length + this.rest.length && this.items.length > 0 && this.items.every((i, k) => { const a = i.letter, b = ls[k]; return a.id === b.id && a.style === b.style && a.from === b.from && a.to === b.to; }); if (same) { this.items.forEach((i, k) => { i.letter = ls[k]; }); this.rest = ls.slice(FLY).map((l) => l.style.color); return this.restore(); }
-    for (const i of this.items) { this.scene.remove(i.sheet.mesh); i.sheet.mesh.geometry.dispose(); i.sheet.mat.map?.dispose(); i.sheet.mat.dispose(); } const show = ls.slice(0, FLY); this.rest = ls.slice(FLY).map((l) => l.style.color);
-    this.items = show.map((letter, i) => { const mk = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }; const sheet = makeSheet(mk(drawFront(letter.style, letter.to, letter.from, false, letter.hand, letter.ink)), mk(drawBack(letter.style))); this.scene.add(sheet.mesh);
+    // One more on top of the same ones, or one less: only that one is painted, because this happens at midnight, too.
+    const show = ls.slice(0, FLY); let keep = 0; while (keep < show.length && keep < this.items.length && ((a, b) => a.id === b.id && a.style === b.style && a.from === b.from && a.to === b.to)(this.items[keep].letter, show[keep])) keep++; this.untie();
+    for (const i of this.items.slice(keep)) { this.scene.remove(i.sheet.mesh); i.sheet.mesh.geometry.dispose(); i.sheet.mat.map?.dispose(); i.sheet.mat.dispose(); } this.rest = ls.slice(FLY).map((l) => l.style.color); const were = this.items.slice(0, keep); were.forEach((i, k) => { i.letter = show[k]; });
+    this.items = show.map((letter, i) => { if (were[i]) return were[i]; const mk = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }; const sheet = makeSheet(mk(letter.id === OURS && letter.from === '???' ? drawLocked(letter.style, letter.to, true) : drawFront(letter.style, letter.to, letter.from, false, letter.hand, letter.ink)), mk(drawBack(letter.style))); this.scene.add(sheet.mesh);
       const k = Math.sin(i * 12.9) * 0.5 + 0.5, k2 = Math.sin(i * 7.7 + 2) * 0.5 + 0.5; // drifts of post around the foot of the box
       const spots = [[-0.46, 0.5, 0.35, 0], [0.34, 0.98, -0.22, 1], [-0.3, 1.0, 0.3, 0], [0.47, 1.05, 0.34, 1], [-0.62, 0.8, 0.9, 0], [0.42, 1.0, -0.06, 1]], s = spots[i % 6], home = new THREE.Vector3(s[0] + (i > 5 ? k - 0.5 : 0) * 0.3, (s[3] ? CRATE.y : 0) + 0.012 + Math.floor(i / 6) * 0.012 + i * 0.003, s[1] + (i > 5 ? k2 - 0.5 : 0) * 0.2), rot = new THREE.Euler(-Math.PI / 2, 0, s[2]); return { sheet, letter, home, rot }; }); this.restore();
   }
