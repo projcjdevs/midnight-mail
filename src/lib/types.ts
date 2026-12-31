@@ -1,3 +1,4 @@
+import type { Keepsake } from './keepsake';
 export type Pattern = 'sampaguita' | 'banig' | 'gingham' | 'kraft' | 'airmail' | 'night';
 export type StampArt = '2026' | 'firework' | 'moon' | 'heart';
 export type Hand = 'kalam' | 'nanum' | 'aurore' | 'gaegu';
@@ -15,6 +16,7 @@ export interface Letter {
   photo?: string; caption?: string; intro: string; slides: Slide[]; voice?: string; voiceSeconds?: number;
   closing: string; style: EnvelopeStyle; shell: Shell; receivedAt: string; self?: boolean; sample?: boolean;
   /** The inside has arrived from the server. */ full?: boolean; /** …but one of its photos, or the voice note, didn't. */ missing?: boolean;
+  /** This letter is a whole scrapbook of its own. Its `packs` are addresses in this page, like `photo`. */ keep?: Keepsake;
 }
 /** Who signed it. A letter to yourself from before midnight has its own words; a time capsule carries the month it was written. */
 export const signed = (l: Pick<Letter, 'from' | 'self'>) => (l.self && !l.from.startsWith('me, ') ? 'me, December 2026' : l.from);

@@ -22,7 +22,7 @@ const safeStorage = { // storage can throw (private mode, sandboxed previews, qu
   removeItem: (k: string) => { try { localStorage.removeItem(k); } catch { memory.delete(k); } },
 };
 /** Lets go of its photos and voice note. */
-const forget = (l: Letter) => { for (const u of [l.photo, l.voice, ...l.slides.map((x) => x.photo)]) if (u?.startsWith('blob:')) URL.revokeObjectURL(u); }, older = (a: Letter, b: Letter) => (a.receivedAt < b.receivedAt ? -1 : a.receivedAt > b.receivedAt ? 1 : 0), read = (m: OwnerMailbox) => Object.fromEntries([...m.letters, ...(m.hidden ?? [])].filter((l) => l.openedAt).map((l) => [l.id, true as const]));
+const forget = (l: Letter) => { for (const u of [l.photo, l.voice, ...l.slides.map((x) => x.photo), ...(l.keep?.packs ?? [])]) if (u?.startsWith('blob:')) URL.revokeObjectURL(u); }, older = (a: Letter, b: Letter) => (a.receivedAt < b.receivedAt ? -1 : a.receivedAt > b.receivedAt ? 1 : 0), read = (m: OwnerMailbox) => Object.fromEntries([...m.letters, ...(m.hidden ?? [])].filter((l) => l.openedAt).map((l) => [l.id, true as const]));
 const skew = (now: string) => Date.parse(now) - Date.now();
 export const useStore = create<State>()(persist((set) => ({
   ...sample, sound: true, draft: BLANK, mine: false, home: 'roof', fresh: false,

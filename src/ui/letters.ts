@@ -1,5 +1,5 @@
 'use client';
-import type { Letter } from '../lib/types'; import { useStore } from '../lib/store'; import type { ShowState } from '../lib/mailbox'; import { hex, safeHand, safeShell, safeStyle } from '../lib/clean'; import { call, type Reply } from './api';
+import type { Letter } from '../lib/types'; import { useStore } from '../lib/store'; import type { ShowState } from '../lib/mailbox'; import { hex, safeHand, safeShell, safeStyle } from '../lib/clean'; import { safeKeepsake } from '../lib/keepsake'; import { call, type Reply } from './api';
 // Opening letters, and telling the server what happened. The words live in this page's memory while it's open, and nowhere else.
 const wait = (ms: number) => new Promise<void>((ok) => { const t = setTimeout(done, ms); function done() { clearTimeout(t); removeEventListener('online', done); ok(); } addEventListener('online', done); }); // signal back: go at once
 const PASSING = ['offline', 'busy', 'server'];
@@ -24,9 +24,9 @@ export async function unseal(id: string): Promise<Reply<Letter>> {
 }
 /** The same for anything that opens this way: what the envelope doesn't say itself (a time capsule only shows its ribbon) comes with the words. */
 export async function unsealInto(id: string, cover: Letter): Promise<Reply<Letter>> {
-  const r = await call<{ letter: Inside & Partial<Pick<Letter, 'from' | 'hand' | 'ink' | 'style' | 'shell'>>; links: Record<string, string> }>('POST', `/api/letters/${id}`, { open: false }); if (!r.ok) return r;
-  const { greeting, message, signoff, doodle, caption, intro, slides, voiceSeconds, closing, ...x } = r.data.letter, want = [...new Set([x.photo, x.voice, ...slides.map((s) => s.photo)].filter((k): k is string => !!k))], got = Object.fromEntries(await Promise.all(want.map(async (k) => [k, await grab(r.data.links[k], k !== x.voice)] as const)));
-  const at = (k?: string) => (k ? got[k] : undefined), full: Letter = { ...cover, ...(cover.from ? {} : { from: String(x.from ?? 'me, back then'), hand: safeHand(x.hand), ink: hex(x.ink, '#2438A6'), style: safeStyle(x.style), shell: safeShell(x.shell) }), greeting, message, signoff, doodle, caption, intro, voiceSeconds, closing, photo: at(x.photo), voice: at(x.voice), slides: slides.map((s) => ({ ...s, photo: at(s.photo) })), full: true, missing: want.some((k) => !got[k]) || undefined };
+  const r = await call<{ letter: Inside & Partial<Pick<Letter, 'from' | 'hand' | 'ink' | 'style' | 'shell'>> & { keepsake?: unknown }; links: Record<string, string> }>('POST', `/api/letters/${id}`, { open: false }); if (!r.ok) return r;
+  const { greeting, message, signoff, doodle, caption, intro, slides, voiceSeconds, closing, ...x } = r.data.letter, keep = safeKeepsake(x.keepsake), want = [...new Set([x.photo, x.voice, ...slides.map((s) => s.photo), ...(keep?.packs ?? [])].filter((k): k is string => !!k))], got = Object.fromEntries(await Promise.all(want.map(async (k) => [k, await grab(r.data.links[k], k !== x.voice)] as const)));
+  const at = (k?: string) => (k ? got[k] : undefined), full: Letter = { ...cover, ...(cover.from ? {} : { from: String(x.from ?? 'me, back then'), hand: safeHand(x.hand), ink: hex(x.ink, '#2438A6'), style: safeStyle(x.style), shell: safeShell(x.shell) }), greeting, message, signoff, doodle, caption, intro, voiceSeconds, closing, photo: at(x.photo), voice: at(x.voice), slides: slides.map((s) => ({ ...s, photo: at(s.photo) })), ...(keep && { keep: { ...keep, packs: keep.packs.map((k) => at(k) ?? '') } }), full: true, missing: want.some((k) => !got[k]) || undefined };
   return { ok: true, data: full };
 }
 /** Has the first letter ready before it's tapped. */
