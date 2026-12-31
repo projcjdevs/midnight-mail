@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useRef, useState } from 'react'; import type { Letter } from '../lib/types'; import type { Surprise } from '../lib/stage'; import { drawFront, loadFonts } from '../lib/draw'; import { paintBit } from '../lib/bits'; import { mystery, OURS_STYLE } from '../lib/ours'; import { bang, sfx } from '../lib/sound'; import { reducedMotion, surpriseCode, useOver } from './hooks'; import { penStyle, Scrap } from './Paper'; import { LetterPaper } from './Reader'; import { Question } from './Squiggle';
 /** How many people had a mailbox by New Year's Eve, rounded down. `npm run status` says how many there are. */
-const PEOPLE = 500;
-const words = (name: string): Letter => ({ ...mystery(name), from: '@projcjdevs', greeting: `Hi ${name},`, signoff: 'Always rooting for you,', message: `You’re one of the ${PEOPLE}+ people who joined us this New Year’s Eve. Thank you so, so much for being here.
+const PEOPLE = 1000;
+const words = (name: string): Letter => ({ ...mystery(name), from: '@projcjdevs', greeting: `Hi ${name},`, signoff: 'Always rooting for you,', message: `You’re one of the ${PEOPLE.toLocaleString('en-US')}+ people who joined us this New Year’s Eve. Thank you so, so much for being here.
 
 Maybe your mailbox got 30 letters. Maybe this is the only one. Either way, you matter, and we’re so grateful for you.
 
